@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Added
 
 - Dark mode screenshot in the README, next to the light one.
@@ -57,6 +59,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/StefanRiese/skadis-box-generator/releases/tag/v0.1.0
