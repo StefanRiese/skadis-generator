@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 
 - "Front slot" switch: the front U-slot is optional (off = closed box). Shared links use `slot=0`.
@@ -18,6 +20,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The logo shows the T-clip horizontal.
 - Only width, depth and height are shown at first. All other parameters are in a folded
   "More settings" section, which opens when a shared link changes one of them.
+- The slot width starts at 1 mm; use the "Front slot" switch for a box without a slot
+  (a width of 0 no longer means "no slot").
 
 ## [0.1.0] - 2026-12-15
 
@@ -40,5 +44,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/StefanRiese/skadis-box-generator/releases/tag/v0.1.0
