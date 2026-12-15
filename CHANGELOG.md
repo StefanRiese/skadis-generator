@@ -6,6 +6,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Screenshot of the generator in the README.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

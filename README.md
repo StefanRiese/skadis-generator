@@ -17,6 +17,8 @@ twist T-clip that sits in a clip seat above the back wall.
 
 **Live:** https://stefanriese.github.io/skadis-box-generator/
 
+[![Screenshot of the Skadis Box Generator: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/)
+
 All geometry is computed in your browser by OpenCascade (WASM, via [replicad](https://replicad.xyz)).
 Nothing is uploaded.
 
