@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skadis Box Generator</title>
+  <meta name="description" content="Parametric box for the IKEA SKÅDIS pegboard with twist T-clip. Adjust size and front slot, download STEP, STL or 3MF." />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <h1>Skadis Box Generator</h1>
+      <p class="sub">Parametric box for the IKEA SKÅDIS pegboard with a twist T-clip. All values in mm.</p>
+    </header>
+
+    <form id="params" autocomplete="off"></form>
+
+    <div class="actions">
+      <button type="button" id="reset" class="secondary">Reset to defaults</button>
+      <button type="button" id="share" class="secondary">Copy link to this box</button>
+    </div>
+
+    <section id="downloads">
+      <h2>Download</h2>
+      <button type="button" data-export="plate-3mf" class="primary">Print plate (.3mf) — box + T-clip</button>
+      <div class="grid">
+        <button type="button" data-export="box-step">Box (.step)</button>
+        <button type="button" data-export="box-stl">Box (.stl)</button>
+        <button type="button" data-export="tclip-stl">T-clip (.stl)</button>
+        <button type="button" data-export="assembly-step">Assembly (.step)</button>
+      </div>
+    </section>
+
+    <section id="info">
+      <h2>Clearance check</h2>
+      <table id="report"><thead><tr><th>Part</th><th>Gap to box</th><th>Gap to interior</th></tr></thead><tbody></tbody></table>
+      <p id="stats"></p>
+    </section>
+
+    <footer>
+      <p>Geometry runs in your browser (OpenCascade via <a href="https://replicad.xyz" target="_blank" rel="noopener">replicad</a>). Nothing is uploaded.</p>
+      <p>Clip seat and T-clip: <a href="https://www.printables.com/model/256896-skadis-t-clip-system" target="_blank" rel="noopener">Skadis T-Clip System</a> by <a href="https://www.printables.com/@LineArcLine" target="_blank" rel="noopener">Line Arc Line</a> on Printables, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, used unchanged.</p>
+    </footer>
+  </aside>
+
+  <main id="viewer">
+    <div id="status" class="busy">Loading CAD kernel…</div>
+    <label id="showclip"><input type="checkbox" checked /> Show T-clip</label>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

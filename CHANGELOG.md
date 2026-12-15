@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-15
+
+### Added
+
+- Browser-based generator (replicad / OpenCascade WASM) with a three.js 3D preview.
+- Parameters for box size, walls, floor, corner radius, bottom rounding, the front U-slot
+  (width, depth, offset, rounding), number of clip seats and their spacing, clip height,
+  pad corner rounding and clearance.
+- Clip seat and twist T-clip from the [Skadis T-Clip System](https://www.printables.com/model/256896-skadis-t-clip-system) on Printables by Line Arc Line (@LineArcLine), CC BY 4.0, used unchanged.
+- The box sits in front of the board on a pad that is as wide as the clip seat, so the
+  interior and the space above it stay clear of the seat and the T-clip (inserted and locked).
+- Rounded inner corners between the pad and the box. The bottom edge is rounded in one
+  continuous pass around the box and the pad, so the first layers print cleanly.
+- Clearance report shown on the page and checked by `npm test`.
+- Downloads: 3MF print plate (box and T-clips as separate objects), box STEP/STL,
+  T-clip STL lying flat, assembly STEP.
+- The page URL holds the changed parameters, so a box can be shared as a link.
+- GitHub Actions workflow that tests, builds and deploys to GitHub Pages.
+- Python/CadQuery reference implementation in `python/`.
+- MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
+
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/StefanRiese/skadis-box-generator/releases/tag/v0.1.0
