@@ -90,3 +90,6 @@ footer a { color: inherit; }
   #panel { width: 100%; height: auto; border-right: none; border-top: 1px solid var(--line); }
   #viewer { height: 60vh; flex: none; }
 }
+
+h1 { display: flex; align-items: center; gap: 10px; }
+h1 img { flex: none; }

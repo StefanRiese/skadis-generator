@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Screenshot of the generator in the README.
+- Logo (`public/logo.svg`), used as the favicon, in the page header and at the top of the README.
 
 ## [0.1.0] - 2026-12-15
 

@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://stefanriese.github.io/skadis-box-generator/"><img src="public/logo.svg" alt="Skadis Box Generator logo" width="120" height="120"></a>
+</p>
+
 # Skadis Box Generator
 
 [![Deploy to GitHub Pages](https://github.com/StefanRiese/skadis-box-generator/actions/workflows/deploy.yml/badge.svg)](https://github.com/StefanRiese/skadis-box-generator/actions/workflows/deploy.yml)

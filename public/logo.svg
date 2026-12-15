@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">Skadis Box Generator</title>
+  <!-- clip seat tab -->
+  <path fill="#a84a0e" d="M19 15a13 13 0 0 1 26 0v12H19z"/>
+  <!-- T-clip handle in the seat -->
+  <rect x="29" y="5" width="6" height="19" rx="3" fill="#d9d9d9"/>
+  <!-- box interior seen through the front slot -->
+  <rect x="24" y="26" width="16" height="16" fill="#f2b585"/>
+  <!-- box front with the U-slot -->
+  <path fill="#d9661a"
+        d="M7 28a2 2 0 0 1 2-2h15v9a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-9h15a2 2 0 0 1 2 2v24a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6z"/>
+</svg>
