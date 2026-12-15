@@ -140,9 +140,9 @@ export function buildBox(rc, P, seat) {
   return { box: body, shell, warnings };
 }
 
-/** T-clips placed in their seats (inserted position). */
+/** T-clips placed in their seats, turned 90° into the locked (horizontal) position. */
 export function placedTclips(P, tclip) {
-  return clipPositions(P).map(([x, y, z]) => orient(tclip).translate(x, y, z));
+  return clipPositions(P).map(([x, y, z]) => orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
 }
 
 /** T-clip lying on its broad side, min corner at (x0, y0, 0). */

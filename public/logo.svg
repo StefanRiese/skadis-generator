@@ -2,8 +2,8 @@
   <title id="t">Skadis Box Generator</title>
   <!-- clip seat tab -->
   <path fill="#a84a0e" d="M19 15a13 13 0 0 1 26 0v12H19z"/>
-  <!-- T-clip handle in the seat -->
-  <rect x="29" y="5" width="6" height="19" rx="3" fill="#d9d9d9"/>
+  <!-- T-clip handle in the seat, turned to the locked (horizontal) position -->
+  <rect x="19" y="12" width="26" height="6" rx="3" fill="#d9d9d9"/>
   <!-- box interior seen through the front slot -->
   <rect x="24" y="26" width="16" height="16" fill="#f2b585"/>
   <!-- box front with the U-slot -->

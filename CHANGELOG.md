@@ -11,6 +11,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Screenshot of the generator in the README.
 - Logo (`public/logo.svg`), used as the favicon, in the page header and at the top of the README.
 
+### Changed
+
+- The 3D preview and the assembly STEP show the T-clip turned into its locked (horizontal) position.
+- The logo shows the T-clip horizontal.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
