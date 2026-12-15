@@ -21,7 +21,11 @@ twist T-clip that sits in a clip seat above the back wall.
 
 **Live:** https://stefanriese.github.io/skadis-box-generator/
 
-[![Screenshot of the Skadis Box Generator: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/)
+| Light mode | Dark mode |
+|---|---|
+| [![Screenshot of the Skadis Box Generator in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/) | [![Screenshot of the Skadis Box Generator in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-box-generator/) |
+
+The page follows your system's light or dark setting.
 
 All geometry is computed in your browser by OpenCascade (WASM, via [replicad](https://replicad.xyz)).
 Nothing is uploaded.

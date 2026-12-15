@@ -6,6 +6,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Dark mode screenshot in the README, next to the light one.
+
+### Changed
+
+- The 3D floor grid uses darker lines in dark mode.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

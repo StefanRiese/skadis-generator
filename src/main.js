@@ -127,11 +127,23 @@ const fill = new THREE.DirectionalLight(0xffffff, 0.6);
 fill.position.set(-200, -100, 100);
 scene.add(fill);
 
-const grid = new THREE.GridHelper(400, 40, 0x999999, 0xcccccc);
-grid.rotation.x = Math.PI / 2;
-grid.material.transparent = true;
-grid.material.opacity = 0.35;
-scene.add(grid);
+// floor grid, colors follow the light/dark color scheme
+const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
+let grid;
+function makeGrid() {
+  const pos = grid ? grid.position.clone() : null;
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  grid = darkScheme.matches
+    ? new THREE.GridHelper(400, 40, 0x5a5a60, 0x3a3a3f)
+    : new THREE.GridHelper(400, 40, 0x999999, 0xcccccc);
+  grid.rotation.x = Math.PI / 2;
+  grid.material.transparent = true;
+  grid.material.opacity = darkScheme.matches ? 0.6 : 0.35;
+  if (pos) grid.position.copy(pos);
+  scene.add(grid);
+}
+makeGrid();
+darkScheme.addEventListener("change", makeGrid);
 
 const boxMat = new THREE.MeshStandardMaterial({ color: 0xd9661a, roughness: 0.6, metalness: 0.0 });
 const clipMat = new THREE.MeshStandardMaterial({ color: 0xcfcfcf, roughness: 0.5 });
