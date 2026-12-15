@@ -15,6 +15,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - The 3D preview and the assembly STEP show the T-clip turned into its locked (horizontal) position.
 - The logo shows the T-clip horizontal.
+- Only width, depth and height are shown at first. All other parameters are in a folded
+  "More settings" section, which opens when a shared link changes one of them.
 
 ## [0.1.0] - 2026-12-15
 

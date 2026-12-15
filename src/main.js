@@ -30,13 +30,17 @@ function readHash() {
 }
 
 function buildForm(values) {
+  // main parameters (size) always visible, everything else folded away
+  const more = document.createElement("details");
+  more.id = "more";
+  more.innerHTML = "<summary>More settings</summary>";
   let fs;
   for (const p of PARAMS) {
     if (!fs || fs.dataset.group !== p.group) {
       fs = document.createElement("fieldset");
       fs.dataset.group = p.group;
       fs.innerHTML = `<legend>${p.group}</legend>`;
-      form.appendChild(fs);
+      (p.main ? form : more).appendChild(fs);
     }
     const row = document.createElement("div");
     row.className = "row";
@@ -52,6 +56,9 @@ function buildForm(values) {
     inputs[p.key] = { range, num, p };
     fs.appendChild(row);
   }
+  form.appendChild(more);
+  // open it when a shared link changes one of the folded values
+  more.open = PARAMS.some((p) => !p.main && values[p.key] !== DEFAULTS[p.key]);
 }
 
 function currentParams() {

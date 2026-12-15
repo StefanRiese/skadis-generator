@@ -93,3 +93,8 @@ footer a { color: inherit; }
 
 h1 { display: flex; align-items: center; gap: 10px; }
 h1 img { flex: none; }
+
+#more { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+#more summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--muted); }
+#more summary:hover { color: var(--text); }
+#more[open] summary { margin-bottom: 4px; }

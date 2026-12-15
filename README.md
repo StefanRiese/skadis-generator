@@ -47,9 +47,12 @@ Nothing is uploaded.
 
 ## Parameters
 
+Only the size is shown at first. Everything else is under **More settings**, which opens
+automatically when a shared link changes one of those values.
+
 | Group | Parameter | Default | Description |
 |---|---|---|---|
-| Box | Width / Depth / Height | 70 / 70 / 55 | Outer box size in mm; the pad behind the box adds about 7.4 mm to the depth |
+| Size | Width / Depth / Height | 70 / 70 / 55 | Outer box size in mm; the pad behind the box adds about 7.4 mm to the depth |
 | Box | Wall / Back wall / Floor | 2 / 2 / 2 | Thicknesses |
 | Box | Corner radius | 6 | Outer radius of the vertical corners |
 | Box | Bottom rounding | 1 | Rounding of the bottom outer edge (0 = off) |
