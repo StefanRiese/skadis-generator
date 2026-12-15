@@ -4,7 +4,7 @@ import wasmUrl from "replicad-opencascadejs/wasm?url";
 import * as rc from "replicad";
 import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
-import { buildBox, placedTclips, tclipPrintPose, clearanceReport } from "./model.js";
+import { buildBox, placedTclips, tclipPrintPose } from "./model.js";
 import { build3MF } from "./threemf.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
@@ -26,15 +26,13 @@ const meshOf = (shape, opts = MESH) => {
 
 async function build(P) {
   const t0 = performance.now();
-  const { box, shell, warnings } = buildBox(rc, P, seat);
+  const { box, warnings } = buildBox(rc, P, seat);
   const tclips = placedTclips(P, tclip);
-  const report = clearanceReport(rc, P, shell, seat, tclip);
   last = { P, box, tclips };
   const [[x0, y0, z0], [x1, y1, z1]] = box.boundingBox.bounds;
   return {
     box: meshOf(box),
     tclips: tclips.map((c) => meshOf(c)),
-    report,
     warnings,
     size: [x1 - x0, y1 - y0, z1 - z0],
     volume: rc.measureVolume(box),

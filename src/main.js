@@ -210,7 +210,7 @@ async function run() {
     replace(modelGroup, [r.box], boxMat);
     replace(clipGroup, r.tclips, clipMat);
     if (!framed) { frame(); framed = true; }
-    showReport(r, P);
+    showStats(r);
     setStatus(r.warnings.length ? `Built with warnings: ${r.warnings.join(", ")}` : `Built in ${(r.ms / 1000).toFixed(1)} s`,
       r.warnings.length ? "error" : "");
     exportButtons.forEach((b) => (b.disabled = false));
@@ -222,10 +222,7 @@ async function run() {
   }
 }
 
-function showReport(r, P) {
-  const body = document.querySelector("#report tbody");
-  const cell = (v) => `<td class="${v >= P.clearance - 0.01 ? "ok" : "bad"}">${v.toFixed(2)} mm</td>`;
-  body.innerHTML = r.report.map((x) => `<tr><td>${x.part}</td>${cell(x.box)}${cell(x.space)}</tr>`).join("");
+function showStats(r) {
   const [w, d, h] = r.size;
   document.getElementById("stats").textContent =
     `Overall ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} mm · ${(r.volume / 1000).toFixed(1)} cm³ material`;

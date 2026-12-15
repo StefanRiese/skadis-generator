@@ -14,6 +14,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - The 3D floor grid uses darker lines in dark mode.
 
+### Removed
+
+- The clearance check table on the web page. Builds are faster without it; the check still
+  runs in `npm test` on every deploy.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

@@ -38,7 +38,7 @@ Nothing is uploaded.
 - The box interior and the space above it stay clear of the clip seat and the T-clip,
   both inserted and turned 90° to lock
 - The box sits in front of the board on a pad that is as wide as the clip seat, with rounded inner corners
-- A clearance check runs on every build and the gaps are shown on the page
+- A clearance check (`npm test`) runs on every deploy and verifies the gaps around the clip
 - The page URL holds every value you changed, so you can share a box as a link
 - Downloads:
 
@@ -76,7 +76,7 @@ Requires Node.js 22+.
 ```bash
 npm install
 npm run dev       # local dev server
-npm test          # builds two boxes in Node and checks the clearances
+npm test          # builds three test boxes in Node and checks the clearances
 npm run build     # static site in dist/
 npm run preview   # serve dist/ locally
 ```
