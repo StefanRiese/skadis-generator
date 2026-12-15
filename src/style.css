@@ -98,3 +98,8 @@ h1 img { flex: none; }
 #more summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--muted); }
 #more summary:hover { color: var(--text); }
 #more[open] summary { margin-bottom: 4px; }
+
+.row.check { display: block; }
+.row.check label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.row.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.row input:disabled { opacity: 0.45; }

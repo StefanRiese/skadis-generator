@@ -31,6 +31,7 @@ P = dict(
     corner_radius=6.0,     # outer radius of the vertical corners
     bottom_fillet=1.0,     # rounding of the bottom outer edge (0 = off)
     # front slot (open at the top)
+    slot=True,             # False = closed box without front slot
     slot_width=30.0,
     slot_depth=30.0,       # measured down from the top rim
     slot_offset_x=0.0,     # shift of the slot from the center
@@ -177,7 +178,7 @@ def build():
     # --- front slot (U shape, open at top)
     sw, sd, sr = P["slot_width"], P["slot_depth"], P["slot_radius"]
     yf = y0 + d
-    if sw > 0 and sd > 0:
+    if P["slot"] and sw > 0 and sd > 0:
         slot = (cq.Workplane("XZ", origin=(P["slot_offset_x"], yf + 1, h - sd))
                 .center(0, (sd + 5) / 2).rect(sw, sd + 5).extrude(t + 2)
                 .edges("|Y and <Z").fillet(min(sr, sw / 2 - 0.01, sd - 0.01)))

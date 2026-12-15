@@ -8,6 +8,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- "Front slot" switch: the front U-slot is optional (off = closed box). Shared links use `slot=0`.
 - Screenshot of the generator in the README.
 - Logo (`public/logo.svg`), used as the favicon, in the page header and at the top of the README.
 

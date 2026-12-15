@@ -16,7 +16,7 @@ const seat = await load("clip-seat.step");
 const tclip = await load("t-clip.step");
 
 let failed = false;
-for (const [name, over] of [["default", {}], ["wide, 2 clips", { width: 100, height: 40, slot_width: 50, slot_depth: 20, clip_count: 2 }]]) {
+for (const [name, over] of [["default", {}], ["wide, 2 clips", { width: 100, height: 40, slot_width: 50, slot_depth: 20, clip_count: 2 }], ["no front slot", { slot: 0 }]]) {
   const P = { ...DEFAULTS, ...over };
   const t0 = Date.now();
   const { box, shell, warnings } = buildBox(rc, P, seat);

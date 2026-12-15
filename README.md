@@ -29,7 +29,7 @@ Nothing is uploaded.
 ## Features
 
 - Box size, walls, floor, corner radius and bottom rounding are adjustable
-- Open U-slot in the front: width, depth, position and rounding are adjustable
+- Optional open U-slot in the front: width, depth, position and rounding are adjustable
 - One or more clip seats, spaced on the 40 mm SKÅDIS pitch
 - The box interior and the space above it stay clear of the clip seat and the T-clip,
   both inserted and turned 90° to lock
@@ -47,16 +47,17 @@ Nothing is uploaded.
 
 ## Parameters
 
-Only the size is shown at first. Everything else is under **More settings**, which opens
+Only the size and the front-slot switch are shown at first. Everything else is under **More settings**, which opens
 automatically when a shared link changes one of those values.
 
 | Group | Parameter | Default | Description |
 |---|---|---|---|
 | Size | Width / Depth / Height | 70 / 70 / 55 | Outer box size in mm; the pad behind the box adds about 7.4 mm to the depth |
+| Options | Front slot | on | Switch the front U-slot on or off (off = closed box) |
 | Box | Wall / Back wall / Floor | 2 / 2 / 2 | Thicknesses |
 | Box | Corner radius | 6 | Outer radius of the vertical corners |
 | Box | Bottom rounding | 1 | Rounding of the bottom outer edge (0 = off) |
-| Front slot | Width / Depth from rim | 30 / 30 | Slot size (width 0 = no slot) |
+| Front slot | Width / Depth from rim | 30 / 30 | Slot size |
 | Front slot | Offset X | 0 | Sideways shift of the slot |
 | Front slot | Bottom radius / Top rounding | 5 / 3 | Rounding of the slot's bottom corners and of its top edges |
 | Clip | Clip seats / Spacing | 1 / 40 | Number of clip seats and the spacing between them |

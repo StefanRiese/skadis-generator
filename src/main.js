@@ -45,6 +45,17 @@ function buildForm(values) {
     const row = document.createElement("div");
     row.className = "row";
     const id = `p-${p.key}`;
+    if (p.type === "checkbox") {
+      row.classList.add("check");
+      row.innerHTML = `<label for="${id}"><input type="checkbox" id="${id}" /> ${p.label}</label>
+        ${p.hint ? `<div class="hint">${p.hint}</div>` : ""}`;
+      const check = row.querySelector("input");
+      check.checked = !!values[p.key];
+      check.addEventListener("change", () => { syncDisabled(); changed(); });
+      inputs[p.key] = { check, p };
+      fs.appendChild(row);
+      continue;
+    }
     row.innerHTML = `<label for="${id}">${p.label}</label>
       <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" aria-label="${p.group} ${p.label}" />
       <input type="number" id="${id}" min="${p.min}" max="${p.max}" step="${p.step}" />
@@ -57,13 +68,23 @@ function buildForm(values) {
     fs.appendChild(row);
   }
   form.appendChild(more);
+  syncDisabled();
   // open it when a shared link changes one of the folded values
   more.open = PARAMS.some((p) => !p.main && values[p.key] !== DEFAULTS[p.key]);
 }
 
+// grey out the slot dimensions while the front slot is switched off
+function syncDisabled() {
+  const off = !inputs.slot.check.checked;
+  for (const { range, num, p } of Object.values(inputs)) {
+    if (p.group === "Front slot") range.disabled = num.disabled = off;
+  }
+}
+
 function currentParams() {
   const P = {};
-  for (const [k, { num, p }] of Object.entries(inputs)) {
+  for (const [k, { num, check, p }] of Object.entries(inputs)) {
+    if (check) { P[k] = check.checked ? 1 : 0; continue; }
     let v = Number(num.value);
     if (!Number.isFinite(v)) v = p.value;
     P[k] = Math.min(Math.max(v, p.min), p.max);
@@ -72,7 +93,11 @@ function currentParams() {
 }
 
 function setParams(values) {
-  for (const [k, { range, num }] of Object.entries(inputs)) range.value = num.value = values[k];
+  for (const [k, { range, num, check }] of Object.entries(inputs)) {
+    if (check) check.checked = !!values[k];
+    else range.value = num.value = values[k];
+  }
+  syncDisabled();
   changed();
 }
 

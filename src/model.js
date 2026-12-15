@@ -19,8 +19,8 @@ export const PARAMS = [
   { group: "Box", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
   { group: "Box", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5 },
   { group: "Box", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
-  { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 0, max: 280, step: 1,
-    hint: "0 = no slot" },
+  { group: "Options", main: true, key: "slot", label: "Front slot", type: "checkbox", value: 1, min: 0, max: 1, step: 1 },
+  { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
   { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 30, min: 0, max: 290, step: 1 },
   { group: "Front slot", key: "slot_offset_x", label: "Offset X", value: 0, min: -150, max: 150, step: 1 },
   { group: "Front slot", key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },
@@ -112,7 +112,7 @@ export function buildBox(rc, P, seat) {
 
   // --- front slot (U shape, open at the top)
   const sw = P.slot_width, sd = P.slot_depth;
-  if (sw > 0 && sd > 0) {
+  if (P.slot && sw > 0 && sd > 0) {
     const sx = P.slot_offset_x, yf = y0 + d;
     const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
     const y1 = yf - t - 1, y2 = yf + 1;
