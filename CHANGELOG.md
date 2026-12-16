@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 ### Added
 
 - A small reset arrow (↺) behind each setting that differs from its default; it resets just
@@ -112,7 +114,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.3.0...v0.4.0
