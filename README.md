@@ -56,7 +56,7 @@ automatically when a shared link changes one of those values.
 
 | Group | Parameter | Default | Description |
 |---|---|---|---|
-| Size | Width / Depth / Height | 70 / 70 / 55 | Outer box size in mm; the pad behind the box adds about 7.4 mm to the depth |
+| Size | Width / Depth / Height | 66 / 66 / 53 | Inside (open) size of the box in mm; walls, floor and the pad behind the box come on top |
 | Options | Front slot | on | Switch the front U-slot on or off (off = closed box) |
 | Box | Wall / Back wall / Floor | 2 / 2 / 2 | Thicknesses |
 | Box | Corner radius | 6 | Outer radius of the vertical corners |

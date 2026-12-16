@@ -20,10 +20,10 @@ import cadquery as cq
 
 # ---------------------------------------------------------------- parameters
 P = dict(
-    # box outer size
-    width=70.0,
-    depth=70.0,            # box only; the pad behind it (about 7.4 mm) comes on top
-    height=55.0,
+    # inside (open) size of the box; walls, floor and the pad behind it come on top
+    width=66.0,
+    depth=66.0,
+    height=53.0,
     wall=2.0,              # side/front wall thickness
     back_wall=2.0,         # back wall thickness
     pad_fillet=3.0,        # rounding of the vertical inner corner between box back and pad (0 = off)
@@ -226,6 +226,10 @@ def check_clearance(shell, seat, tclip):
 
 if __name__ == "__main__":
     parse_overrides(sys.argv[1:])
+    # the geometry works with the outer box size
+    P["width"] += 2 * P["wall"]
+    P["depth"] += P["back_wall"] + P["wall"]
+    P["height"] += P["floor"]
     model, shell = build()
     box = model.val()
     tclip = load_tclip()

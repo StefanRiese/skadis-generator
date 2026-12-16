@@ -6,6 +6,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Width, depth and height now set the inside (open) size of the box instead of the outer
+  size. Walls, floor and the pad behind the box are added on top. The new defaults
+  (66 × 66 × 53 mm) give the same box as before. Shared links from earlier versions with
+  a custom size now make a box that is larger by the wall and floor thicknesses.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

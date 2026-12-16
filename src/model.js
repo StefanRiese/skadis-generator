@@ -10,10 +10,10 @@ export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
 
 export const PARAMS = [
-  { group: "Size", main: true, key: "width", label: "Width", value: 70, min: 40, max: 300, step: 1 },
-  { group: "Size", main: true, key: "depth", label: "Depth", value: 70, min: 20, max: 300, step: 1,
-    hint: "Box only; the pad behind it adds about 7.4 mm" },
-  { group: "Size", main: true, key: "height", label: "Height", value: 55, min: 10, max: 300, step: 1 },
+  { group: "Size", main: true, key: "width", label: "Width", value: 66, min: 30, max: 300, step: 1 },
+  { group: "Size", main: true, key: "depth", label: "Depth", value: 66, min: 15, max: 300, step: 1 },
+  { group: "Size", main: true, key: "height", label: "Height", value: 53, min: 8, max: 300, step: 1,
+    hint: "Inside dimensions of the open space" },
   { group: "Box", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Box", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Box", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
@@ -35,6 +35,17 @@ export const PARAMS = [
 ];
 
 export const DEFAULTS = Object.fromEntries(PARAMS.map((p) => [p.key, p.value]));
+
+/**
+ * The size parameters are the inside (open) dimensions. The geometry below
+ * works with the outer box size, so convert once at each entry point.
+ */
+export function toOuter(P) {
+  return { ...P,
+    width: P.width + 2 * P.wall,
+    depth: P.depth + P.back_wall + P.wall,
+    height: P.height + P.floor };
+}
 
 export function boxOffset(P) {
   // Outer back face of the box: the inner back face sits in front of the
@@ -74,9 +85,10 @@ function tryOp(warnings, label, fn, fallback) {
 
 /**
  * Build the box. `seat` and `tclip` are the imported STEP shapes (original
- * frame). Returns { box, shell, tclips, warnings }.
+ * frame). `params` uses inside dimensions. Returns { box, shell, tclips, warnings }.
  */
-export function buildBox(rc, P, seat) {
+export function buildBox(rc, params, seat) {
+  const P = toOuter(params);
   const warnings = [];
   const { width: w, depth: d, height: h, wall: t, floor: fl, corner_radius: r } = P;
   const y0 = boxOffset(P);
@@ -141,8 +153,8 @@ export function buildBox(rc, P, seat) {
 }
 
 /** T-clips placed in their seats, turned 90° into the locked (horizontal) position. */
-export function placedTclips(P, tclip) {
-  return clipPositions(P).map(([x, y, z]) => orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
+export function placedTclips(params, tclip) {
+  return clipPositions(toOuter(params)).map(([x, y, z]) => orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
 }
 
 /** T-clip lying on its broad side, min corner at (x0, y0, 0). */
@@ -153,7 +165,8 @@ export function tclipPrintPose(tclip, x0, y0 = 0) {
 }
 
 /** Minimum gaps of seat + T-clip (inserted and locked) to the box and the space above the interior. */
-export function clearanceReport(rc, P, shell, seat, tclip) {
+export function clearanceReport(rc, params, shell, seat, tclip) {
+  const P = toOuter(params);
   const up = cavity(rc, P, P.height + 100);
   const rows = [];
   clipPositions(P).forEach(([x, y, z], i) => {

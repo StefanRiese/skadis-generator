@@ -25,6 +25,11 @@ for (const [name, over] of [["default", {}], ["wide, 2 clips", { width: 100, hei
   console.log(`\n${name}: ${Date.now() - t0} ms, solids=${box.solids?.length ?? "?"}, volume=${vol.toFixed(0)} mm³, ` +
     `size ${(x1 - x0).toFixed(1)} x ${(y1 - y0).toFixed(1)} x ${(z1 - z0).toFixed(1)} mm`);
   if (warnings.length) console.log("  warnings:", warnings.join(", "));
+  // size parameters are inside dimensions: outer width = inside + both walls
+  if (Math.abs((x1 - x0) - (P.width + 2 * P.wall)) > 0.01) {
+    console.log(`  outer width ${(x1 - x0).toFixed(2)} != inside ${P.width} + 2 × wall ${P.wall}`);
+    failed = true;
+  }
   for (const r of clearanceReport(rc, P, shell, seat, tclip)) {
     console.log(`  ${r.part.padEnd(20)} gap to box ${r.box.toFixed(2)} mm, to interior/space above ${r.space.toFixed(2)} mm`);
     if (r.space < P.clearance - 0.01) failed = true;
