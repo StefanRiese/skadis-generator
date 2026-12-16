@@ -4,13 +4,14 @@ import wasmUrl from "replicad-opencascadejs/wasm?url";
 import * as rc from "replicad";
 import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
-import { buildBox, placedTclips, tclipPrintPose } from "./model.js";
+import { buildBox, placedTclips, tclipPrintPose, orient } from "./model.js";
+import { buildHolder, holderClipPositions } from "./holder.js";
 import { build3MF } from "./threemf.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
 const FINE = { tolerance: 0.01, angularTolerance: 0.1 }; // downloads
 
-let seat, tclip, last; // last = { P, box, tclips }
+let seat, tclip, last; // last = { kind, P, box, tclips }
 
 const ready = (async () => {
   const OC = await opencascade({ locateFile: () => wasmUrl });
@@ -24,16 +25,27 @@ const meshOf = (shape, opts = MESH) => {
   return { vertices: m.vertices, triangles: m.triangles, normals: m.normals };
 };
 
-async function build(P) {
+async function build(kind, P) {
   const t0 = performance.now();
-  const { box, warnings } = buildBox(rc, P, seat);
-  const tclips = placedTclips(P, tclip);
-  last = { P, box, tclips };
+  let box, warnings, tclips, objects;
+  if (kind === "holder") {
+    const r = buildHolder(rc, P, seat);
+    ({ warnings } = r);
+    box = r.holder;
+    objects = r.layout.pts.length;
+    tclips = holderClipPositions(P).map(([x, y, z]) =>
+      orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
+  } else {
+    ({ box, warnings } = buildBox(rc, P, seat));
+    tclips = placedTclips(P, tclip);
+  }
+  last = { kind, P, box, tclips };
   const [[x0, y0, z0], [x1, y1, z1]] = box.boundingBox.bounds;
   return {
     box: meshOf(box),
     tclips: tclips.map((c) => meshOf(c)),
     warnings,
+    objects,
     size: [x1 - x0, y1 - y0, z1 - z0],
     volume: rc.measureVolume(box),
     ms: performance.now() - t0,
@@ -43,10 +55,11 @@ async function build(P) {
 function exportFile(kind) {
   if (!last) throw new Error("nothing built yet");
   const { box, tclips } = last;
+  const part = last.kind === "holder" ? "holder" : "box";
   switch (kind) {
     case "plate-3mf": {
       const [[, ymin], [xmax]] = box.boundingBox.bounds;
-      const parts = [{ name: "Skadis box", ...meshOf(box, FINE) }];
+      const parts = [{ name: `Skadis ${part}`, ...meshOf(box, FINE) }];
       tclips.forEach((_, i) => parts.push({
         name: `T-clip ${i + 1}`, ...meshOf(tclipPrintPose(tclip, xmax + 8, ymin + i * 12), FINE),
       }));
@@ -60,7 +73,7 @@ function exportFile(kind) {
       return tclipPrintPose(tclip, 0).blobSTL({ ...FINE, binary: true });
     case "assembly-step":
       return rc.exportSTEP([
-        { shape: box.clone(), name: "box", color: "#d9661a" },
+        { shape: box.clone(), name: part, color: "#d9661a" },
         ...tclips.map((c, i) => ({ shape: c.clone(), name: `tclip_${i + 1}`, color: "#cccccc" })),
       ]);
     default:
@@ -73,7 +86,7 @@ self.onmessage = async ({ data }) => {
   try {
     await ready;
     if (type === "build") {
-      self.postMessage({ id, ok: true, result: await build(data.params) });
+      self.postMessage({ id, ok: true, result: await build(data.kind, data.params) });
     } else if (type === "export") {
       self.postMessage({ id, ok: true, result: exportFile(data.kind) });
     }

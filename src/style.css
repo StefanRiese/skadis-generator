@@ -96,3 +96,21 @@ h1 img { flex: none; }
 .row.check label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .row.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .row input:disabled { opacity: 0.45; }
+
+.row[hidden], fieldset[hidden] { display: none; }
+.seg { display: flex; gap: 4px; grid-column: 2 / -1; }
+.seg.wrap { flex-wrap: wrap; }
+.seg button { flex: 1; padding: 6px 8px; min-width: 36px; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
+.objects { display: block; }
+.obj-head, .obj { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px 48px 30px; gap: 4px; align-items: center; }
+.obj-head { font-size: 0.75rem; color: var(--muted); }
+.obj { margin: 3px 0; }
+.obj input {
+  width: 100%; padding: 3px 5px; font: inherit; font-size: 0.85rem; min-width: 0;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text);
+}
+.obj .del { padding: 3px 0; }
+.objects .add { width: 100%; margin-top: 4px; border-style: dashed; }
+.row.choice, .row.seats { grid-template-columns: 90px minmax(0, 1fr); }

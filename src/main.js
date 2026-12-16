@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PARAMS, DEFAULTS } from "./model.js";
+import { HOLDER_PARAMS, HOLDER_DEFAULTS, holderLayout, parseObjects, formatObjects } from "./holder.js";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -18,92 +19,204 @@ const call = (msg) => new Promise((resolve, reject) => {
 });
 
 // ------------------------------------------------------------ parameters
+const KINDS = {
+  box: { label: "Box", params: PARAMS, defaults: DEFAULTS },
+  holder: { label: "Tool holder", params: HOLDER_PARAMS, defaults: HOLDER_DEFAULTS },
+};
 const form = document.getElementById("params");
-const inputs = {};
+let kind = "box";
+let inputs = {};
+const values = { box: { ...DEFAULTS }, holder: { ...HOLDER_DEFAULTS } };
 
 function readHash() {
-  const out = { ...DEFAULTS };
-  for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
-    if (k in out && Number.isFinite(Number(v))) out[k] = Number(v);
+  const q = new URLSearchParams(location.hash.slice(1));
+  kind = q.get("kind") in KINDS ? q.get("kind") : "box";
+  const { params, defaults } = KINDS[kind];
+  const out = { ...defaults };
+  for (const [k, v] of q) {
+    const p = params.find((x) => x.key === k);
+    if (!p) continue;
+    if (p.type === "objects") out[k] = v;
+    else if (Number.isFinite(Number(v))) out[k] = Number(v);
   }
-  return out;
+  values[kind] = out;
 }
 
-function buildForm(values) {
-  // main parameters (size) always visible, everything else folded away
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function kindSwitch() {
+  const fs = document.createElement("fieldset");
+  fs.innerHTML = `<legend>Make</legend><div class="seg" role="group" aria-label="What to make">${Object.entries(KINDS)
+    .map(([k, d]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${d.label}</button>`).join("")}</div>`;
+  fs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.kind === kind) return;
+    values[kind] = currentParams();
+    kind = b.dataset.kind;
+    framed = false;
+    buildForm(values[kind]);
+    changed();
+  }));
+  return fs;
+}
+
+// list editor for individually defined objects: name, shaft Ø, head Ø, quantity
+function objectsEditor(p, value, onChange) {
+  const row = document.createElement("div");
+  row.className = "row objects";
+  let list = parseObjects(value);
+  const render = () => {
+    row.innerHTML = `<div class="obj-head"><span>Name</span><span>Shaft Ø</span><span>Head Ø</span><span>Qty</span><span></span></div>
+      ${list.map((o, i) => `<div class="obj" data-i="${i}">
+        <input type="text" data-f="name" value="${esc(o.name)}" aria-label="Object ${i + 1} name" />
+        <input type="number" data-f="d" min="1" max="60" step="0.5" value="${o.d}" aria-label="Object ${i + 1} shaft diameter" />
+        <input type="number" data-f="D" min="2" max="120" step="0.5" value="${o.D}" aria-label="Object ${i + 1} head diameter" />
+        <input type="number" data-f="n" min="0" max="50" step="1" value="${o.n}" aria-label="Object ${i + 1} quantity" />
+        <button type="button" class="del" aria-label="Remove object ${i + 1}">×</button></div>`).join("")}
+      <button type="button" class="add">Add object</button>`;
+    row.querySelectorAll(".obj").forEach((el) => {
+      const i = Number(el.dataset.i);
+      el.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", () => {
+        const f = inp.dataset.f;
+        list[i][f] = f === "name" ? inp.value : Number(inp.value);
+        onChange();
+      }));
+      el.querySelector(".del").addEventListener("click", () => { list.splice(i, 1); render(); onChange(); });
+    });
+    row.querySelector(".add").addEventListener("click", () => {
+      list.push({ name: `Object ${list.length + 1}`, d: 5, D: 25, n: 1 });
+      render();
+      onChange();
+    });
+  };
+  render();
+  return { row, get: () => formatObjects(list.filter((o) => o.d > 0 && o.D > 0 && o.n >= 0)), set: (v) => { list = parseObjects(v); render(); } };
+}
+
+// one toggle per clip seat position: printed or left out (bit set in clip_skip)
+function seatsEditor(p, value, onChange) {
+  const row = document.createElement("div");
+  row.className = "row seats";
+  let skip = value;
+  const render = (n) => {
+    row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
+      `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
+      <div class="hint">Click a position to leave its seat out; the space stays free for a clip later</div>`;
+    row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      skip ^= 1 << Number(b.dataset.i);
+      render(n);
+      onChange();
+    }));
+  };
+  return { row, render, get: () => skip, set: (v) => { skip = v; } };
+}
+
+function buildForm(vals) {
+  form.innerHTML = "";
+  inputs = {};
+  form.appendChild(kindSwitch());
+  const { params, defaults } = KINDS[kind];
+  // main parameters always visible, everything else folded away
   const more = document.createElement("details");
   more.id = "more";
   more.innerHTML = "<summary>More settings</summary>";
   let fs;
-  for (const p of PARAMS) {
+  for (const p of params) {
     if (!fs || fs.dataset.group !== p.group) {
       fs = document.createElement("fieldset");
       fs.dataset.group = p.group;
       fs.innerHTML = `<legend>${p.group}</legend>`;
       (p.main ? form : more).appendChild(fs);
     }
+    const id = `p-${p.key}`;
+    const hint = p.hint ? `<div class="hint">${p.hint}</div>` : "";
+    if (p.type === "objects") {
+      const ed = objectsEditor(p, vals[p.key], changed);
+      inputs[p.key] = { ...ed, p };
+      fs.appendChild(ed.row);
+      continue;
+    }
+    if (p.type === "seats") {
+      const ed = seatsEditor(p, vals[p.key], changed);
+      inputs[p.key] = { ...ed, p };
+      fs.appendChild(ed.row);
+      continue;
+    }
     const row = document.createElement("div");
     row.className = "row";
-    const id = `p-${p.key}`;
+    if (p.type === "choice") {
+      row.classList.add("choice");
+      row.innerHTML = `<label>${p.label}</label><div class="seg" role="group" aria-label="${p.label}">${p.options
+        .map((o) => `<button type="button" data-v="${o.v}">${o.label}</button>`).join("")}</div>${hint}`;
+      let v = vals[p.key];
+      const btns = [...row.querySelectorAll("button")];
+      const show = () => btns.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.v) === v));
+      btns.forEach((b) => b.addEventListener("click", () => { v = Number(b.dataset.v); show(); syncVisible(); changed(); }));
+      show();
+      inputs[p.key] = { row, p, get: () => v, set: (x) => { v = x; show(); } };
+      fs.appendChild(row);
+      continue;
+    }
     if (p.type === "checkbox") {
       row.classList.add("check");
-      row.innerHTML = `<label for="${id}"><input type="checkbox" id="${id}" /> ${p.label}</label>
-        ${p.hint ? `<div class="hint">${p.hint}</div>` : ""}`;
+      row.innerHTML = `<label for="${id}"><input type="checkbox" id="${id}" /> ${p.label}</label>${hint}`;
       const check = row.querySelector("input");
-      check.checked = !!values[p.key];
-      check.addEventListener("change", () => { syncDisabled(); changed(); });
-      inputs[p.key] = { check, p };
+      check.checked = !!vals[p.key];
+      check.addEventListener("change", () => { syncVisible(); changed(); });
+      inputs[p.key] = { row, p, get: () => (check.checked ? 1 : 0), set: (x) => { check.checked = !!x; }, controls: [check] };
       fs.appendChild(row);
       continue;
     }
     row.innerHTML = `<label for="${id}">${p.label}</label>
       <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" aria-label="${p.group} ${p.label}" />
-      <input type="number" id="${id}" min="${p.min}" max="${p.max}" step="${p.step}" />
-      ${p.hint ? `<div class="hint">${p.hint}</div>` : ""}`;
+      <input type="number" id="${id}" min="${p.min}" max="${p.max}" step="${p.step}" />${hint}`;
     const [range, num] = row.querySelectorAll("input");
-    range.value = num.value = values[p.key];
+    range.value = num.value = vals[p.key];
     range.addEventListener("input", () => { num.value = range.value; changed(); });
     num.addEventListener("input", () => { range.value = num.value; changed(); });
-    inputs[p.key] = { range, num, p };
+    inputs[p.key] = {
+      row, p, controls: [range, num],
+      get: () => {
+        const v = Number(num.value);
+        return Number.isFinite(v) && num.value !== "" ? Math.min(Math.max(v, p.min), p.max) : p.value;
+      },
+      set: (x) => { range.value = num.value = x; },
+    };
     fs.appendChild(row);
   }
   form.appendChild(more);
-  syncDisabled();
+  syncVisible();
   // open it when a shared link changes one of the folded values
-  more.open = PARAMS.some((p) => !p.main && values[p.key] !== DEFAULTS[p.key]);
+  more.open = params.some((p) => !p.main && vals[p.key] !== defaults[p.key]);
 }
 
-// grey out the slot dimensions while the front slot is switched off
-function syncDisabled() {
-  const off = !inputs.slot.check.checked;
-  for (const { range, num, p } of Object.values(inputs)) {
-    if (p.group === "Front slot") range.disabled = num.disabled = off;
+// box: grey out the slot dimensions while the front slot is off;
+// holder: show only the rows that apply to the chosen arrangement
+function syncVisible() {
+  const P = currentParams();
+  for (const { row, p, controls } of Object.values(inputs)) {
+    if (p.group === "Front slot" && controls) controls.forEach((c) => (c.disabled = !P.slot));
+    if (row) row.hidden = p.when ? !p.when(P) : false;
   }
+  for (const fs of form.querySelectorAll("fieldset[data-group]")) {
+    fs.hidden = ![...fs.querySelectorAll(":scope > .row")].some((r) => !r.hidden);
+  }
+  if (inputs.clip_skip) inputs.clip_skip.render(holderLayout(P).seats.length);
 }
 
 function currentParams() {
-  const P = {};
-  for (const [k, { num, check, p }] of Object.entries(inputs)) {
-    if (check) { P[k] = check.checked ? 1 : 0; continue; }
-    let v = Number(num.value);
-    if (!Number.isFinite(v)) v = p.value;
-    P[k] = Math.min(Math.max(v, p.min), p.max);
-  }
-  return P;
+  return Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.get()]));
 }
 
-function setParams(values) {
-  for (const [k, { range, num, check }] of Object.entries(inputs)) {
-    if (check) check.checked = !!values[k];
-    else range.value = num.value = values[k];
-  }
-  syncDisabled();
+function setParams(vals) {
+  buildForm(vals);
   changed();
 }
 
 function hashOf(P) {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(P)) if (v !== DEFAULTS[k]) q.set(k, v);
+  if (kind !== "box") q.set("kind", kind);
+  const d = KINDS[kind].defaults;
+  for (const [k, v] of Object.entries(P)) if (v !== d[k]) q.set(k, v);
   return q.toString();
 }
 
@@ -201,12 +314,14 @@ function changed() {
 async function run() {
   if (building) { queued = true; return; }
   building = true;
+  syncVisible();
   const P = currentParams();
+  labelExports();
   history.replaceState(null, "", `${location.pathname}${location.search}${hashOf(P) ? "#" + hashOf(P) : ""}`);
   setStatus("Building…", "busy");
   exportButtons.forEach((b) => (b.disabled = true));
   try {
-    const r = await call({ type: "build", params: P });
+    const r = await call({ type: "build", kind, params: P });
     replace(modelGroup, [r.box], boxMat);
     replace(clipGroup, r.tclips, clipMat);
     if (!framed) { frame(); framed = true; }
@@ -224,8 +339,19 @@ async function run() {
 
 function showStats(r) {
   const [w, d, h] = r.size;
+  const extra = r.objects != null ? ` · ${r.objects} objects · ${r.tclips.length} clip seat${r.tclips.length === 1 ? "" : "s"}` : "";
   document.getElementById("stats").textContent =
-    `Overall ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} mm · ${(r.volume / 1000).toFixed(1)} cm³ material`;
+    `Overall ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} mm${extra} · ${(r.volume / 1000).toFixed(1)} cm³ material`;
+}
+
+// export buttons name the part being made
+function labelExports() {
+  const part = kind === "holder" ? "Holder" : "Box";
+  for (const b of exportButtons) {
+    if (b.dataset.export === "plate-3mf") b.textContent = `Print plate (.3mf) — ${part.toLowerCase()} + T-clip`;
+    if (b.dataset.export === "box-step") b.textContent = `${part} (.step)`;
+    if (b.dataset.export === "box-stl") b.textContent = `${part} (.stl)`;
+  }
 }
 
 // ------------------------------------------------------------ downloads
@@ -238,16 +364,18 @@ const NAMES = {
 };
 for (const b of exportButtons) {
   b.addEventListener("click", async () => {
-    const kind = b.dataset.export;
+    const what = b.dataset.export;
     const label = b.textContent;
     b.disabled = true;
     b.textContent = "Preparing…";
     try {
-      const blob = await call({ type: "export", kind });
+      const blob = await call({ type: "export", kind: what });
       const P = currentParams();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = NAMES[kind].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
+      a.download = kind === "holder"
+        ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize(P)}_`)
+        : NAMES[what].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) {
@@ -259,12 +387,18 @@ for (const b of exportButtons) {
   });
 }
 
-document.getElementById("reset").addEventListener("click", () => { framed = false; setParams(DEFAULTS); });
+function holderSize(P) {
+  const L = holderLayout(P);
+  return `${Math.round(L.width)}x${Math.round(L.depth)}`;
+}
+
+document.getElementById("reset").addEventListener("click", () => { framed = false; setParams(KINDS[kind].defaults); });
 document.getElementById("share").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText(location.href);
   e.target.textContent = "Link copied";
-  setTimeout(() => (e.target.textContent = "Copy link to this box"), 1500);
+  setTimeout(() => (e.target.textContent = "Copy link"), 1500);
 });
 
-buildForm(readHash());
+readHash();
+buildForm(values[kind]);
 run();

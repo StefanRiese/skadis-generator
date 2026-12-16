@@ -1,0 +1,68 @@
+// Node check of the tool holder plate: builds a few variants, checks the
+// layout (no two thick ends closer than the gap), the plate size and the
+// gaps between the T-clips and the plate, ribs and thick ends.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import opencascade from "replicad-opencascadejs";
+import * as rc from "replicad";
+import { orient } from "../src/model.js";
+import { HOLDER_DEFAULTS, buildHolder, holderLayout } from "../src/holder.js";
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
+const OC = await opencascade({ locateFile: () => wasm });
+rc.setOC(OC);
+
+const load = async (f) => rc.importSTEP(new Blob([readFileSync(here(`../parts/${f}`))]));
+const seat = await load("clip-seat.step");
+const tclip = await load("t-clip.step");
+
+const CASES = [
+  ["default grid 4x2", {}],
+  ["compact 8, depth 100", { layout: 1, max_depth: 100 }],
+  ["individual grid, pods", { same: 0, thickness: 12, pod_depth: 6 }],
+  ["individual compact", { same: 0, layout: 1 }],
+  ["3 seats, middle not printed", { cols: 5, clip_count: 3, clip_skip: 2 }],
+  ["seat under the rib", { cols: 2, rows: 1, clip_count: 2, clip_shift: 20 }],
+];
+
+let failed = false;
+const fail = (msg) => { console.log(`  FAIL ${msg}`); failed = true; };
+for (const [name, over] of CASES) {
+  const P = { ...HOLDER_DEFAULTS, ...over };
+  const t0 = Date.now();
+  const { holder, shell, warnings, layout: L } = buildHolder(rc, P, seat);
+  const [[x0, y0, z0], [x1, y1, z1]] = holder.boundingBox.bounds;
+  console.log(`\n${name}: ${Date.now() - t0} ms, ${L.pts.length} objects, volume=${rc.measureVolume(holder).toFixed(0)} mm³, ` +
+    `size ${(x1 - x0).toFixed(1)} x ${(y1 - y0).toFixed(1)} x ${(z1 - z0).toFixed(1)} mm`);
+  if (warnings.length) console.log("  warnings:", warnings.join(", "));
+  const sticksOut = warnings.some((w) => w.includes("sticks out"));
+  if (!sticksOut && Math.abs(x1 - x0 - L.width) > 0.05) fail(`width ${(x1 - x0).toFixed(2)} != layout ${L.width.toFixed(2)}`);
+  if (Math.abs(y1 - y0 - L.depth) > 0.05 || Math.abs(y0) > 0.05) fail(`depth ${(y1 - y0).toFixed(2)} != layout ${L.depth.toFixed(2)}`);
+  if (!new OC.BRepCheck_Analyzer(holder.wrapped, true, false).IsValid()) fail("shape not valid");
+  if (holder.solids.length !== 1) fail(`${holder.solids.length} solids instead of 1`);
+  // thick ends: pairwise gap, inside the plate, in front of the T-clip
+  L.pts.forEach((p, i) => {
+    L.pts.slice(i + 1).forEach((q) => {
+      const g = Math.hypot(p.x - q.x, p.y - q.y) - (p.D + q.D) / 2;
+      if (g < P.gap - 0.01) fail(`thick ends ${p.label}/${q.label} only ${g.toFixed(2)} apart`);
+    });
+    if (p.y - p.D / 2 < 8.9 + P.clearance - 0.01) fail(`${p.label} too close to the board`);
+    if (Math.abs(p.x) + p.D / 2 > L.width / 2 - L.ribT + 0.01) fail(`${p.label} reaches into a rib`);
+  });
+  if (P.layout && L.depth > P.max_depth + 0.01) fail(`depth ${L.depth.toFixed(1)} > max ${P.max_depth}`);
+  // T-clips (every seat position, inserted and locked) vs plate + ribs and the space of the thick ends
+  const heads = L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, P.thickness - L.pod], [0, 0, 1]));
+  for (const [i, s] of L.seats.entries()) {
+    for (const ang of [0, 90]) {
+      const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(s.x, 0, L.zc);
+      const gBody = rc.measureDistanceBetween(shell, c);
+      const gHead = heads.length ? Math.min(...heads.map((h) => rc.measureDistanceBetween(h, c))) : Infinity;
+      if (gBody < P.clearance - 0.01 || gHead < P.clearance - 0.01) {
+        fail(`T-clip ${i + 1} at ${ang}°: gap to plate ${gBody.toFixed(2)}, to thick ends ${gHead.toFixed(2)}`);
+      }
+    }
+  }
+}
+if (failed) { console.error("\nFAILED"); process.exit(1); }
+console.log("\nOK");

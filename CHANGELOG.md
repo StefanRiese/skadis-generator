@@ -6,6 +6,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tool holder: a plate with holes for screwdrivers and similar objects, chosen with the new
+  **Make** switch. Objects are defined by shaft Ø and head Ø, all the same or as a list with
+  quantities. Grid layout (columns × rows) or compact layout (narrowest on the wall within a
+  maximum depth). Adjustable plate thickness with optional pods for the thick end, ribs on top
+  at both ends, and clip seats with adjustable count, sideways shift and a choice of which
+  positions get printed. Shared links use `kind=holder`.
+- `test/holder.test.mjs`, run by `npm test`: checks the holder layout and the gaps to the T-clips.
+
+### Changed
+
+- The "Copy link to this box" button is now "Copy link".
+
 ## [0.4.0] - 2026-12-16
 
 ### Changed
