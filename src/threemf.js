@@ -10,13 +10,27 @@ export function build3MF(parts) {
   const items = [];
   parts.forEach((p, i) => {
     const id = i + 1;
-    const v = [];
+    // OpenCascade meshes every face on its own, so neighbouring faces have
+    // their own copies of the shared edge vertices. 3MF connects triangles by
+    // vertex index only: merge vertices at the same position, or the mesh is
+    // open along every face border and slicers "repair" it (closing holes).
+    const v = [], index = new Map(), remap = [];
     for (let k = 0; k < p.vertices.length; k += 3) {
-      v.push(`<vertex x="${p.vertices[k].toFixed(5)}" y="${p.vertices[k + 1].toFixed(5)}" z="${p.vertices[k + 2].toFixed(5)}"/>`);
+      const key = `${p.vertices[k].toFixed(5)} ${p.vertices[k + 1].toFixed(5)} ${p.vertices[k + 2].toFixed(5)}`;
+      let n = index.get(key);
+      if (n === undefined) {
+        n = v.length;
+        index.set(key, n);
+        const [x, y, z] = key.split(" ");
+        v.push(`<vertex x="${x}" y="${y}" z="${z}"/>`);
+      }
+      remap.push(n);
     }
     const t = [];
     for (let k = 0; k < p.triangles.length; k += 3) {
-      t.push(`<triangle v1="${p.triangles[k]}" v2="${p.triangles[k + 1]}" v3="${p.triangles[k + 2]}"/>`);
+      const a = remap[p.triangles[k]], b = remap[p.triangles[k + 1]], c = remap[p.triangles[k + 2]];
+      if (a === b || b === c || a === c) continue; // collapsed by the merge
+      t.push(`<triangle v1="${a}" v2="${b}" v3="${c}"/>`);
     }
     objects.push(`<object id="${id}" name="${esc(p.name)}" type="model"><mesh><vertices>${v.join("")}</vertices>` +
       `<triangles>${t.join("")}</triangles></mesh></object>`);

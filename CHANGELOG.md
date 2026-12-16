@@ -6,6 +6,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- 3MF print plate: the mesh was open along every face border, because each face had its own
+  copy of the shared vertices. Slicers then "repaired" it and could close holes completely
+  (tool holder) or fill other openings. Vertices at the same position are now merged, so the
+  mesh is closed. STEP and STL downloads were not affected.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

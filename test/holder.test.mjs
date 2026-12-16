@@ -1,12 +1,15 @@
 // Node check of the tool holder plate: builds a few variants, checks the
-// layout (no two thick ends closer than the gap), the plate size and the
-// gaps between the T-clips and the plate, ribs and thick ends.
+// layout (no two thick ends closer than the gap), the plate size, the gaps
+// between the T-clips and the plate, ribs and thick ends, and that the 3MF
+// mesh is closed (every edge shared by exactly two triangles).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
 import { orient } from "../src/model.js";
-import { HOLDER_DEFAULTS, buildHolder, holderLayout } from "../src/holder.js";
+import { unzipSync, strFromU8 } from "fflate";
+import { HOLDER_DEFAULTS, buildHolder } from "../src/holder.js";
+import { build3MF } from "../src/threemf.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
@@ -39,6 +42,19 @@ for (const [name, over] of CASES) {
   console.log(`\n${name}: ${Date.now() - t0} ms, ${L.pts.length} objects, volume=${rc.measureVolume(holder).toFixed(0)} mm³, ` +
     `size ${(x1 - x0).toFixed(1)} x ${(y1 - y0).toFixed(1)} x ${(z1 - z0).toFixed(1)} mm`);
   if (warnings.length) console.log("  warnings:", warnings.join(", "));
+  {
+    const m = holder.mesh({ tolerance: 0.01, angularTolerance: 0.1 });
+    const xml = strFromU8(unzipSync(build3MF([{ name, ...m }]))["3D/3dmodel.model"]);
+    const edges = new Map();
+    for (const [, ...t] of xml.matchAll(/v1="(\d+)" v2="(\d+)" v3="(\d+)"/g)) {
+      for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+        const id = Math.min(t[i], t[j]) + "|" + Math.max(t[i], t[j]);
+        edges.set(id, (edges.get(id) || 0) + 1);
+      }
+    }
+    const open = [...edges.values()].filter((c) => c !== 2).length;
+    if (open) fail(`3MF mesh has ${open} edges not shared by exactly two triangles`);
+  }
   const sticksOut = warnings.some((w) => w.includes("sticks out"));
   if (!sticksOut && Math.abs(x1 - x0 - L.width) > 0.05) fail(`width ${(x1 - x0).toFixed(2)} != layout ${L.width.toFixed(2)}`);
   if (Math.abs(y1 - y0 - L.depth) > 0.05 || Math.abs(y0) > 0.05) fail(`depth ${(y1 - y0).toFixed(2)} != layout ${L.depth.toFixed(2)}`);
