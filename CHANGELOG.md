@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-16
+
 ### Fixed
 
 - 3MF print plate: the mesh was open along every face border, because each face had its own
@@ -121,7 +123,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.4.0...v0.5.0
