@@ -20,7 +20,7 @@ export const HOLDER_PARAMS = [
     hint: "Part that goes through the plate" },
   { group: "Object", main: true, key: "head", label: "Head Ø", value: 28, min: 2, max: 120, step: 0.5, when: isSame,
     hint: "Thick end above the plate; sets the spacing" },
-  { group: "Object", main: true, key: "objects", label: "Objects", type: "objects", when: (P) => !isSame(P),
+  { group: "Object", main: true, key: "objects", label: "Object list", type: "objects", when: (P) => !isSame(P),
     value: "PH2:6:30:2;Flat 3:3:22:3;Torx:4:26:3;Awl:5:34:1" },
   { group: "Grid", main: true, key: "cols", label: "Columns (X)", value: 4, min: 1, max: 20, step: 1, when: isGrid },
   { group: "Grid", main: true, key: "rows", label: "Rows (Y)", value: 2, min: 1, max: 10, step: 1,
@@ -346,11 +346,15 @@ export function buildHolder(rc, P, seat) {
   }
   let body = sk.sketchOnPlane("XY").extrude(T);
 
-  // ribs on top at both ends: triangle, highest at the board
+  // ribs on top at both ends: full height up to the front face of the back
+  // wall, then sloping down to the front
   if (ribT > 0 && P.rib_height > 0) {
-    const len = Math.max(d - P.edge, 5);
+    const bw = P.back_wall > 0 ? P.back_wall : 0;
+    const len = Math.max(d - P.edge, bw + 5);
     for (const x of [-w / 2, w / 2 - ribT]) {
-      const rib = rc.draw([0, T - 0.5]).lineTo([0, T + P.rib_height]).lineTo([len, T]).lineTo([len, T - 0.5]).close()
+      let pen = rc.draw([0, T - 0.5]).lineTo([0, T + P.rib_height]);
+      if (bw > 0) pen = pen.lineTo([bw, T + P.rib_height]);
+      const rib = pen.lineTo([len, T]).lineTo([len, T - 0.5]).close()
         .sketchOnPlane("YZ", x).extrude(ribT);
       body = body.fuse(rib);
     }

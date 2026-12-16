@@ -30,85 +30,29 @@ The page follows your system's light or dark setting.
 All geometry is computed in your browser by OpenCascade (WASM, via [replicad](https://replicad.xyz)).
 Nothing is uploaded.
 
-## Features
+## What you can make
 
-- Box size, walls, floor, corner radius and bottom rounding are adjustable
-- Optional open U-slot in the front: width, depth, position and rounding are adjustable
-- One or more clip seats, spaced on the 40 mm SKÅDIS pitch
-- The box interior and the space above it stay clear of the clip seat and the T-clip,
-  both inserted and turned 90° to lock
-- The box sits in front of the board on a pad that is as wide as the clip seat, with rounded inner corners
-- A clearance check (`npm test`) runs on every deploy and verifies the gaps around the clip
-- The page URL holds every value you changed, so you can share a box as a link
-- Downloads:
+**Box** – an open box that hangs in front of the board. You set the inside size; an optional
+U-slot in the front makes it easy to reach in.
 
-  | Button | File |
-  |---|---|
-  | Print plate | `.3mf` with the box and T-clip(s) as separate objects (PrusaSlicer) |
-  | Box | `.step` / `.stl` |
-  | T-clip | `.stl`, lying flat for printing |
-  | Assembly | `.step` with the box and the inserted T-clip(s), for checking the fit |
+**Tool holder** – a plate with holes for screwdrivers, awls, files and similar tools: the shaft
+goes through a hole, the thick end rests on top. Define each tool by two diameters (shaft and
+thick end), all the same or as a list. Place them in a grid or let the generator pack them as
+narrow as possible on the wall. The back is closed and ribs at both ends keep the plate stiff;
+pods (pockets in a thicker plate) can hold the thick ends.
 
-## Parameters
+Both hang on one or more T-clips on the 40 mm SKÅDIS pitch, and both stay clear of the clips.
+The main settings are shown first; everything else is under **More settings**. The page URL
+holds what you changed, so you can share a design as a link.
 
-Only the size and the front-slot switch are shown at first. Everything else is under **More settings**, which opens
-automatically when a shared link changes one of those values.
+## Downloads
 
-| Group | Parameter | Default | Description |
-|---|---|---|---|
-| Size | Width / Depth / Height | 66 / 66 / 53 | Inside (open) size of the box in mm; walls, floor and the pad behind the box come on top |
-| Options | Front slot | on | Switch the front U-slot on or off (off = closed box) |
-| Box | Wall / Back wall / Floor | 2 / 2 / 2 | Thicknesses |
-| Box | Corner radius | 6 | Outer radius of the vertical corners |
-| Box | Bottom rounding | 1 | Rounding of the bottom outer edge (0 = off) |
-| Front slot | Width / Depth from rim | 30 / 30 | Slot size |
-| Front slot | Offset X | 0 | Sideways shift of the slot |
-| Front slot | Bottom radius / Top rounding | 5 / 3 | Rounding of the slot's bottom corners and of its top edges |
-| Clip | Clip seats / Spacing | 1 / 40 | Number of clip seats and the spacing between them |
-| Clip | Height above rim | 15 | Height of the clip seat's center above the rim (minimum: seat radius 14.14 + clearance) |
-| Clip | Pad corner rounding | 3 | Rounding of the inner corner between box and pad |
-| Clip | Clearance | 0.5 | Minimum gap around the clip seat and the T-clip |
-
-## Tool holder
-
-Switch **Make** to **Tool holder** for a flat plate with holes, for screwdrivers, awls, files and
-similar things: the shaft goes through a hole, the thick end rests on top of the plate.
-
-- Each object has two diameters: the **shaft Ø** goes through the plate (hole = shaft Ø + hole
-  clearance), the **head Ø** is the space the thick end needs. Neighbours stay head Ø + gap apart.
-- **Same size**: every object has the same diameters. **Individual**: a list of objects, each with
-  a name, both diameters and a quantity.
-- **Grid**: a fixed number of columns and rows. Column and row pitch follow the largest head in each.
-- **Compact**: as narrow as possible on the wall, within a maximum depth from the board. It places
-  the objects one by one, each where it widens the layout least, for many orders of the objects
-  (fixed shuffles, so a link always gives the same layout), also tries straight and staggered rows and
-  plain grids, and then squeezes the narrowest result further until it no longer fits.
-- Objects and clip seats are numbered from left to right as seen from the front: the first objects in
-  the list go into the left column.
-- **Pod depth** sinks a pocket of head Ø into the plate so the thick end sits in a cup. Make the
-  plate thicker for deep pods (pod depth is at most thickness − 1.2 mm).
-- The back is closed: a back wall across the full width, as high as the ribs. The ribs stand on top
-  of the plate at the left and right end, joined to the back wall and highest there.
-- Clip seats sit in the back wall on the 40 mm pitch. You set how many positions there are, shift them
-  sideways in 20 mm steps, and pick which ones get printed, for example 3 positions with only the outer
-  two printed. The back wall stays closed where a seat is left out.
-  Where a seat overlaps a rib, the rib is cut back so the T-clip still fits.
-- The thick ends and the ribs stay clear of the T-clips; `npm test` checks this for several holders.
-
-| Group | Parameter | Default | Description |
-|---|---|---|---|
-| Layout | Arrangement / Objects | Grid / Same size | Layout mode and how the objects are defined |
-| Object | Shaft Ø / Head Ø | 6 / 28 | Diameters when all objects are the same |
-| Grid | Columns / Rows | 4 / 2 | Grid size (with individual objects, rows follow from the count) |
-| Compact | Number of objects / Max depth | 8 / 75 | How many objects, and how far the plate may stick out |
-| Plate | Thickness / Pod depth | 4 / 0 | Plate thickness and depth of the pocket for the thick end |
-| Plate | Gap between heads / Hole clearance / Edge margin | 3 / 0.6 / 3 | Spacing and fit |
-| Plate | Front corner radius | 3 | Rounding of the two front corners |
-| Ribs and back | Height / Rib thickness | 30 / 3 | Back wall and ribs at both ends (height 0 = none) |
-| Ribs and back | Back wall | 3 | Thickness of the closed back (0 = open back) |
-| Clip | Seat positions / Shift sideways | 0 (auto) / 0 | Number of positions on the 40 mm pitch and their sideways shift (positive = right) |
-| Clip | Printed seats | all | Which positions get a clip seat |
-| Clip | Height above plate / Clearance | 15 / 0.5 | As for the box |
+| Button | File |
+|---|---|
+| Print plate | `.3mf` with the part and the T-clip(s) as separate objects |
+| Box / Holder | `.step` / `.stl` |
+| T-clip | `.stl`, lying flat for printing |
+| Assembly | `.step` with the part and the inserted T-clip(s), for checking the fit |
 
 ## Development
 

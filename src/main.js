@@ -62,6 +62,7 @@ function kindSwitch() {
 
 // list editor for individually defined objects: name, shaft Ø, head Ø, quantity
 function objectsEditor(p, value, onChange) {
+  const hooks = {};
   const row = document.createElement("div");
   row.className = "row objects";
   let list = parseObjects(value);
@@ -88,13 +89,15 @@ function objectsEditor(p, value, onChange) {
       render();
       onChange();
     });
+    hooks.after?.();
   };
   render();
-  return { row, get: () => formatObjects(list.filter((o) => o.d > 0 && o.D > 0 && o.n >= 0)), set: (v) => { list = parseObjects(v); render(); } };
+  return { row, hooks, get: () => formatObjects(list.filter((o) => o.d > 0 && o.D > 0 && o.n >= 0)), set: (v) => { list = parseObjects(v); render(); } };
 }
 
 // one toggle per clip seat position: printed or left out (bit set in clip_skip)
 function seatsEditor(p, value, onChange) {
+  const hooks = {};
   const row = document.createElement("div");
   row.className = "row seats";
   let skip = value;
@@ -107,8 +110,9 @@ function seatsEditor(p, value, onChange) {
       render(n);
       onChange();
     }));
+    hooks.after?.();
   };
-  return { row, render, get: () => skip, set: (v) => { skip = v; } };
+  return { row, render, hooks, get: () => skip, set: (v) => { skip = v; } };
 }
 
 function buildForm(vals) {
@@ -185,9 +189,42 @@ function buildForm(vals) {
     fs.appendChild(row);
   }
   form.appendChild(more);
+  for (const [k, entry] of Object.entries(inputs)) addRevert(k, entry);
   syncVisible();
+  syncReverts();
   // open it when a shared link changes one of the folded values
   more.open = params.some((p) => !p.main && vals[p.key] !== defaults[p.key]);
+}
+
+// small ↺ behind each setting, shown once it differs from the default
+const REVERT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 6.5A5 5 0 1 1 3 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function addRevert(key, entry) {
+  const def = KINDS[kind].defaults[key];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "revert";
+  btn.innerHTML = REVERT_ICON;
+  btn.setAttribute("aria-label", `Reset ${entry.p.label} to default`);
+  btn.title = entry.p.type === "objects" || entry.p.type === "seats" || entry.p.type === "choice"
+    ? "Reset to default" : `Reset to default (${def})`;
+  btn.addEventListener("click", () => {
+    entry.set(def);
+    syncVisible();
+    changed();
+  });
+  entry.revert = btn;
+  // objects: in the header row; others: last cell of the row
+  const place = () => (entry.p.type === "objects" ? entry.row.querySelector(".obj-head span:last-child") : entry.row).appendChild(btn);
+  if (entry.hooks) entry.hooks.after = place;
+  place();
+}
+
+function syncReverts() {
+  const d = KINDS[kind].defaults;
+  for (const [k, entry] of Object.entries(inputs)) {
+    entry.revert?.classList.toggle("off", entry.get() === d[k]);
+  }
 }
 
 // box: grey out the slot dimensions while the front slot is off;
@@ -309,6 +346,7 @@ const setStatus = (text, cls = "") => { status.textContent = text; status.classN
 
 let building = false, queued = false, timer;
 function changed() {
+  syncReverts();
   clearTimeout(timer);
   timer = setTimeout(run, 350);
 }

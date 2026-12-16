@@ -6,6 +6,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A small reset arrow (↺) behind each setting that differs from its default; it resets just
+  that setting.
+
+### Changed
+
+- Box default size is now 60 × 40 × 30 mm (inside). Shared links that kept the old default
+  size (66 × 66 × 53) now open the new default size.
+- Tool holder: the ribs keep their full height up to the front face of the back wall and
+  slope down to the front from there (before, they started sloping at the back of the wall).
+- Shorter README: an overview of the box and the tool holder instead of a table of every parameter.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

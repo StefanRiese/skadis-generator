@@ -10,9 +10,9 @@ export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
 
 export const PARAMS = [
-  { group: "Size", main: true, key: "width", label: "Width", value: 66, min: 30, max: 300, step: 1 },
-  { group: "Size", main: true, key: "depth", label: "Depth", value: 66, min: 15, max: 300, step: 1 },
-  { group: "Size", main: true, key: "height", label: "Height", value: 53, min: 8, max: 300, step: 1,
+  { group: "Size", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1 },
+  { group: "Size", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1 },
+  { group: "Size", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1,
     hint: "Inside dimensions of the open space" },
   { group: "Box", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Box", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
