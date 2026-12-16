@@ -6,6 +6,19 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tool holder: closed back wall across the full width, as high as the ribs, with the ribs
+  joined to it (`back_wall`, 0 = open back as before). The clip seats sit in the back wall.
+
+### Changed
+
+- Tool holder: compact layout is narrower. It tries many orders of the objects, places each
+  where it widens the layout least, and squeezes the result further.
+- Tool holder: objects and clip seats are numbered from left to right as seen from the front.
+  A positive sideways shift now moves the seats to the right. Links from 0.5.0 that use
+  `clip_skip` or `clip_shift` now pick the mirrored seats.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

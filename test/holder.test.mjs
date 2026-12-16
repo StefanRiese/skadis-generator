@@ -24,6 +24,9 @@ const CASES = [
   ["individual compact", { same: 0, layout: 1 }],
   ["3 seats, middle not printed", { cols: 5, clip_count: 3, clip_skip: 2 }],
   ["seat under the rib", { cols: 2, rows: 1, clip_count: 2, clip_shift: 20 }],
+  ["compact, 20 mixed", { same: 0, layout: 1, max_depth: 90, objects: "A:6:34:3;B:4:26:5;C:3:18:8;D:8:40:2;E:2:12:2" }],
+  ["open back", { back_wall: 0 }],
+  ["thickest back, tall", { back_wall: 5, rib_height: 60, clip_count: 3, clip_skip: 2 }],
 ];
 
 let failed = false;
@@ -51,9 +54,10 @@ for (const [name, over] of CASES) {
     if (Math.abs(p.x) + p.D / 2 > L.width / 2 - L.ribT + 0.01) fail(`${p.label} reaches into a rib`);
   });
   if (P.layout && L.depth > P.max_depth + 0.01) fail(`depth ${L.depth.toFixed(1)} > max ${P.max_depth}`);
-  // T-clips (every seat position, inserted and locked) vs plate + ribs and the space of the thick ends
+  // T-clips (every printed seat, inserted and locked) vs plate + ribs and the space of the thick ends
   const heads = L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, P.thickness - L.pod], [0, 0, 1]));
   for (const [i, s] of L.seats.entries()) {
+    if (!s.printed) continue; // left-out positions are closed by the back wall
     for (const ang of [0, 90]) {
       const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(s.x, 0, L.zc);
       const gBody = rc.measureDistanceBetween(shell, c);

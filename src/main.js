@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PARAMS, DEFAULTS } from "./model.js";
-import { HOLDER_PARAMS, HOLDER_DEFAULTS, holderLayout, parseObjects, formatObjects } from "./holder.js";
+import { HOLDER_PARAMS, HOLDER_DEFAULTS, parseObjects, formatObjects } from "./holder.js";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -27,6 +27,7 @@ const form = document.getElementById("params");
 let kind = "box";
 let inputs = {};
 const values = { box: { ...DEFAULTS }, holder: { ...HOLDER_DEFAULTS } };
+let lastLayout = null; // holder layout of the last build: { seats, width, depth }
 
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
@@ -100,7 +101,7 @@ function seatsEditor(p, value, onChange) {
   const render = (n) => {
     row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
       `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
-      <div class="hint">Click a position to leave its seat out; the space stays free for a clip later</div>`;
+      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out; the back wall stays closed there</div>`;
     row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       skip ^= 1 << Number(b.dataset.i);
       render(n);
@@ -200,7 +201,8 @@ function syncVisible() {
   for (const fs of form.querySelectorAll("fieldset[data-group]")) {
     fs.hidden = ![...fs.querySelectorAll(":scope > .row")].some((r) => !r.hidden);
   }
-  if (inputs.clip_skip) inputs.clip_skip.render(holderLayout(P).seats.length);
+  // seat positions follow from the layout, which the worker computes
+  if (inputs.clip_skip) inputs.clip_skip.render(lastLayout?.seats ?? Math.max(P.clip_count, 1));
 }
 
 function currentParams() {
@@ -322,6 +324,8 @@ async function run() {
   exportButtons.forEach((b) => (b.disabled = true));
   try {
     const r = await call({ type: "build", kind, params: P });
+    lastLayout = r.layout ?? null;
+    if (lastLayout) syncVisible();
     replace(modelGroup, [r.box], boxMat);
     replace(clipGroup, r.tclips, clipMat);
     if (!framed) { frame(); framed = true; }
@@ -374,7 +378,7 @@ for (const b of exportButtons) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = kind === "holder"
-        ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize(P)}_`)
+        ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize()}_`)
         : NAMES[what].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -387,9 +391,8 @@ for (const b of exportButtons) {
   });
 }
 
-function holderSize(P) {
-  const L = holderLayout(P);
-  return `${Math.round(L.width)}x${Math.round(L.depth)}`;
+function holderSize() {
+  return lastLayout ? `${Math.round(lastLayout.width)}x${Math.round(lastLayout.depth)}` : "holder";
 }
 
 document.getElementById("reset").addEventListener("click", () => { framed = false; setParams(KINDS[kind].defaults); });

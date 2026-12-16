@@ -36,12 +36,15 @@ export const HOLDER_PARAMS = [
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
   { group: "Plate", key: "corner_radius", label: "Front corner radius", value: 3, min: 0, max: 20, step: 0.5 },
-  { group: "Ribs", key: "rib_height", label: "Rib height", value: 30, min: 0, max: 150, step: 1,
-    hint: "Ribs stand on top of the plate at the left and right end (0 = no ribs)" },
-  { group: "Ribs", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
+  { group: "Ribs and back", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
+    hint: "Back wall and ribs at the left and right end, on top of the plate (0 = none)" },
+  { group: "Ribs and back", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
+  { group: "Ribs and back", key: "back_wall", label: "Back wall", value: 3, min: 0, max: 5, step: 0.5,
+    hint: "Thickness of the closed back; the ribs are joined to it (0 = open back)" },
   { group: "Clip", key: "clip_count", label: "Seat positions", value: 0, min: 0, max: 12, step: 1,
     hint: "On the 40 mm pitch; 0 = as many as fit between the ribs" },
-  { group: "Clip", key: "clip_shift", label: "Shift sideways", value: 0, min: -200, max: 200, step: 20 },
+  { group: "Clip", key: "clip_shift", label: "Shift sideways", value: 0, min: -200, max: 200, step: 20,
+    hint: "Positive = to the right, seen from the front" },
   { group: "Clip", key: "clip_skip", label: "Printed seats", type: "seats", value: 0, min: 0, max: 4095, step: 1 },
   { group: "Clip", key: "clip_height", label: "Height above plate", value: 15, min: 14.7, max: 60, step: 0.5,
     hint: "Seat center; min = seat radius + clearance" },
@@ -90,23 +93,23 @@ function layoutGrid(objs, cols, gap, yb) {
 }
 
 /**
- * Compact: the narrowest of (a) greedy packing, biggest first, each object at
- * the left-most free spot touching the walls or placed objects, (b) straight
- * and staggered rows by the largest head, (c) grids sorted by size that fit.
+ * Place the objects one by one, in the given order. Each goes to the spot
+ * that widens the layout least, and among those to the left-most one, so
+ * small objects fill the gaps between big ones. Spots are where an object
+ * touches two things: the back or front limit, the left end, or an object
+ * already placed (keeping the gap).
  */
-function layoutCompact(objs, gap, yb, ymax) {
-  if (!objs.length) return { pts: [], tooDeep: false };
-  const order = objs.map((_, i) => i).sort((a, b) => objs[b].D - objs[a].D);
-  const placed = [];
-  let tooDeep = false;
+function packGreedy(seq, gap, yb, ymax) {
   const E = 1e-6;
-  for (const i of order) {
-    const o = objs[i], r = o.D / 2, ylo = yb + r, xl = r;
+  const placed = [];
+  let right = -Infinity, tooDeep = false;
+  for (const o of seq) {
+    const r = o.D / 2, ylo = yb + r, xl = r;
     let yhi = ymax - r;
     if (yhi < ylo) { yhi = ylo; tooDeep = true; }
     const cand = [[xl, ylo], [xl, yhi]];
-    placed.forEach((p, a) => {
-      const s = p.D / 2 + r + gap;
+    for (let a = 0; a < placed.length; a++) {
+      const p = placed[a], s = p.D / 2 + r + gap;
       for (const y of [ylo, yhi]) {
         const dy = y - p.y;
         if (Math.abs(dy) <= s) { const dx = Math.sqrt(s * s - dy * dy); cand.push([p.x + dx, y], [p.x - dx, y]); }
@@ -121,18 +124,124 @@ function layoutCompact(objs, gap, yb, ymax) {
         const mx = p.x + k * ex / dd, my = p.y + k * ey / dd;
         cand.push([mx + h * ey / dd, my - h * ex / dd], [mx - h * ey / dd, my + h * ex / dd]);
       }
-    });
-    let best = null;
+    }
+    let best = null, bestR = Infinity;
     for (const [x, y] of cand) {
       if (x < xl - E || y < ylo - E || y > yhi + E) continue;
+      const nr = Math.max(right, x + r);
+      if (nr > bestR + E) continue;
+      if (Math.abs(nr - bestR) <= E && best && (x > best[0] + E || (Math.abs(x - best[0]) <= E && y >= best[1]))) continue;
       if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < p.D / 2 + r + gap - E)) continue;
-      if (!best || x < best[0] - E || (Math.abs(x - best[0]) <= E && y < best[1])) best = [x, y];
+      best = [x, y];
+      bestR = nr;
     }
     placed.push({ ...o, x: best[0], y: best[1] });
+    right = bestR;
   }
-  let bestPts = placed, bestW = span(placed);
-  const sorted = order.map((i) => objs[i]);
-  const Dm = sorted[0].D, p = Dm + gap;
+  return { pts: placed, tooDeep };
+}
+
+// small deterministic random generator, so every run gives the same layout
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Try to fit the objects into width W: start from the given layout squeezed
+ * to W, then push every overlapping pair apart and back inside the limits,
+ * again and again. Returns the new positions or null if it does not settle.
+ */
+function settle(pts, W, gap, yb, ymax, iters, rand, shake) {
+  const n = pts.length, TOL = 0.002;
+  const w0 = span(pts), x0 = Math.min(...pts.map((p) => p.x - p.D / 2));
+  const xs = pts.map((p) => (p.x - x0 - p.D / 2) * (W - p.D) / Math.max(w0 - p.D, 1e-9) + p.D / 2 + shake * (rand() - 0.5));
+  const ys = pts.map((p) => p.y + shake * (rand() - 0.5));
+  const r = pts.map((p) => p.D / 2);
+  const clamp = (i) => {
+    xs[i] = Math.min(Math.max(xs[i], r[i]), W - r[i]);
+    ys[i] = Math.min(Math.max(ys[i], yb + r[i]), Math.max(ymax - r[i], yb + r[i]));
+  };
+  for (let i = 0; i < n; i++) clamp(i);
+  for (let it = 0; it < iters; it++) {
+    let worst = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const s = r[i] + r[j] + gap;
+        let dx = xs[j] - xs[i], dy = ys[j] - ys[i];
+        if (Math.abs(dx) >= s || Math.abs(dy) >= s) continue;
+        let d = Math.hypot(dx, dy);
+        if (d >= s) continue;
+        if (d < 1e-9) { dx = 1e-3 * (i - j); dy = 1e-3; d = Math.hypot(dx, dy); }
+        const over = s - d;
+        worst = Math.max(worst, over);
+        // the bigger object moves less
+        const wi = r[j] * r[j] / (r[i] * r[i] + r[j] * r[j]), wj = 1 - wi;
+        const k = over * 1.01 / d;
+        xs[i] -= dx * k * wi; ys[i] -= dy * k * wi;
+        xs[j] += dx * k * wj; ys[j] += dy * k * wj;
+        clamp(i); clamp(j);
+      }
+    }
+    if (worst < TOL) return pts.map((p, i) => ({ ...p, x: xs[i], y: ys[i] }));
+  }
+  return null;
+}
+
+/** Make a layout narrower by bisection on the width with settle(). */
+function compress(pts, gap, yb, ymax) {
+  if (pts.length < 2) return pts;
+  const area = pts.reduce((a, p) => a + Math.PI * ((p.D + gap) / 2) ** 2, 0);
+  let hi = span(pts), lo = Math.max(Math.max(...pts.map((p) => p.D)), area / (ymax - yb + gap) - gap);
+  let best = pts;
+  const iters = Math.max(150, Math.min(1500, Math.round(400000 / (pts.length * pts.length))));
+  const rand = rng(pts.length * 104729);
+  for (let step = 0; step < 10 && hi - lo > 0.2; step++) {
+    const W = (lo + hi) / 2;
+    let got = null;
+    // if it jams, shake the start a little and try again
+    for (let a = 0; a < 4 && !got; a++) got = settle(best, W, gap, yb, ymax, iters, rand, a * gap * 0.8);
+    if (got) { best = got; hi = span(got); } else lo = W;
+  }
+  return best;
+}
+
+/**
+ * Compact: the narrowest of
+ * (a) the greedy packing above, for many orders of the objects: biggest
+ *     first, smallest first, alternating, and a fixed set of shuffles
+ *     (big ones kept roughly first),
+ * (b) straight and staggered rows by the largest head,
+ * (c) grids sorted by size that fit the depth.
+ */
+function layoutCompact(objs, gap, yb, ymax) {
+  if (!objs.length) return { pts: [], tooDeep: false };
+  const desc = [...objs].sort((a, b) => b.D - a.D);
+  let best = packGreedy(desc, gap, yb, ymax), bestW = span(best.pts);
+  const tooDeep = best.tooDeep;
+  const keep = (pts) => { const w = span(pts); if (w < bestW - 0.01) { bestW = w; best = { pts, tooDeep }; } };
+
+  const mixed = desc.some((o) => o.D !== desc[0].D);
+  if (mixed) {
+    const orders = [[...desc].reverse()];
+    const alt = [];
+    for (let a = 0, b = desc.length - 1; a <= b; a++, b--) { alt.push(desc[a]); if (a !== b) alt.push(desc[b]); }
+    orders.push(alt);
+    // cost of one packing grows with n³, so fewer shuffles for many objects
+    const n = objs.length, trials = Math.max(8, Math.min(200, Math.round(60000 / (n * n * n) * 40)));
+    const rand = rng(n * 7919 + Math.round(desc[0].D * 100));
+    for (let t = 0; t < trials; t++) {
+      const noise = 0.15 + 0.5 * (t / trials);
+      orders.push(desc.map((o) => [o, o.D * (1 + noise * (rand() - 0.5))]).sort((a, b) => b[1] - a[1]).map(([o]) => o));
+    }
+    for (const seq of orders) keep(packGreedy(seq, gap, yb, ymax).pts);
+  }
+
+  const Dm = desc[0].D, p = Dm + gap, E = 1e-6;
   for (const v of [p, p * Math.sqrt(3) / 2]) {
     const k = Math.max(1, Math.floor((ymax - yb - Dm) / v + E) + 1);
     const slots = [];
@@ -140,22 +249,29 @@ function layoutCompact(objs, gap, yb, ymax) {
       for (let r = 0; r < k; r++) slots.push([i * p + (v < p && r % 2 ? p / 2 : 0), yb + Dm / 2 + r * v]);
     }
     slots.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const pts = sorted.map((o, n) => ({ ...o, x: slots[n][0], y: slots[n][1] }));
-    if (span(pts) < bestW - 0.01) { bestW = span(pts); bestPts = pts; }
+    keep(desc.map((o, n) => ({ ...o, x: slots[n][0], y: slots[n][1] })));
   }
   for (let cols = 1; cols <= objs.length; cols++) {
-    const pts = layoutGrid(sorted, cols, gap, yb);
+    const pts = layoutGrid(desc, cols, gap, yb);
     if (Math.max(...pts.map((q) => q.y + q.D / 2)) > ymax + E) continue;
-    if (span(pts) < bestW - 0.01) { bestW = span(pts); bestPts = pts; }
+    keep(pts);
   }
-  return { pts: bestPts, tooDeep };
+  if (!tooDeep) keep(compress(best.pts, gap, yb, ymax));
+  return best;
 }
 
 /**
  * Everything that follows from the parameters without CAD: object positions,
  * plate size, clip seat positions and warnings. The plate is centered on x = 0.
  */
+let cache = { key: null, value: null };
 export function holderLayout(P) {
+  const key = JSON.stringify(P);
+  if (cache.key !== key) cache = { key, value: computeLayout(P) };
+  return { ...cache.value, warnings: [...cache.value.warnings] };
+}
+
+function computeLayout(P) {
   const warnings = [];
   const yb = TCLIP_FRONT + P.clearance; // thick ends stay in front of the T-clip handle
   const objs = objectList(P);
@@ -181,7 +297,9 @@ export function holderLayout(P) {
   let width = x1 - x0 + 2 * (P.edge + ribT);
   width = Math.max(width, 2 * CLIP_R + 2 * ribT);
   const cx = (x0 + x1) / 2;
-  pts = pts.map((p) => ({ ...p, x: p.x - cx }));
+  // seen from the front, +X is on the left: mirror so the layout (and the
+  // order of the objects) reads from left to right
+  pts = pts.map((p) => ({ ...p, x: cx - p.x }));
 
   // clip seats on the 40 mm pitch; by default as many as fit between the ribs
   const inner = width - 2 * (ribT + P.clearance);
@@ -189,7 +307,9 @@ export function holderLayout(P) {
   const n = P.clip_count > 0 ? Math.round(P.clip_count) : auto;
   const zc = P.thickness + Math.max(P.clip_height, CLIP_R + P.clearance);
   const seats = Array.from({ length: n }, (_, i) => ({
-    x: (i - (n - 1) / 2) * 40 + P.clip_shift,
+    // numbered from left to right as seen from the front (+X is left);
+    // a positive shift moves the seats to the right
+    x: ((n - 1) / 2 - i) * 40 - P.clip_shift,
     printed: !((P.clip_skip >> i) & 1),
   }));
   if (!seats.some((s) => s.printed)) warnings.push("no clip seat is printed");
@@ -249,6 +369,16 @@ export function buildHolder(rc, P, seat) {
     if (pod > 0) {
       body = body.cut(rc.makeCylinder((p.D + P.hole_clearance) / 2, pod + 1, [p.x, p.y, T - pod], [0, 0, 1]));
     }
+  }
+
+  // closed back across the full width, as high as the ribs; open only
+  // where a clip seat is printed (the seat fills the opening)
+  if (P.back_wall > 0 && P.rib_height > 0) {
+    let wall = rc.makeBox([-w / 2, 0, T - 0.5], [w / 2, P.back_wall, T + P.rib_height]);
+    for (const s of L.seats.filter((q) => q.printed)) {
+      wall = wall.cut(rc.makeCylinder(CLIP_R, P.back_wall + 2, [s.x, -1, zc], [0, 1, 0]));
+    }
+    body = body.fuse(wall);
   }
 
   const shell = body.clone();

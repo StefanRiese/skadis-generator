@@ -79,13 +79,19 @@ similar things: the shaft goes through a hole, the thick end rests on top of the
 - **Same size**: every object has the same diameters. **Individual**: a list of objects, each with
   a name, both diameters and a quantity.
 - **Grid**: a fixed number of columns and rows. Column and row pitch follow the largest head in each.
-- **Compact**: as narrow as possible on the wall, within a maximum depth from the board. It tries
-  tight nesting (biggest first), straight and staggered rows and plain grids, and keeps the narrowest.
+- **Compact**: as narrow as possible on the wall, within a maximum depth from the board. It places
+  the objects one by one, each where it widens the layout least, for many orders of the objects
+  (fixed shuffles, so a link always gives the same layout), also tries straight and staggered rows and
+  plain grids, and then squeezes the narrowest result further until it no longer fits.
+- Objects and clip seats are numbered from left to right as seen from the front: the first objects in
+  the list go into the left column.
 - **Pod depth** sinks a pocket of head Ø into the plate so the thick end sits in a cup. Make the
   plate thicker for deep pods (pod depth is at most thickness − 1.2 mm).
-- Ribs stand on top of the plate at the left and right end, highest at the board.
-- Clip seats sit on the 40 mm pitch. You set how many positions there are, shift them sideways in
-  20 mm steps, and pick which ones get printed, for example 3 positions with only the outer two printed.
+- The back is closed: a back wall across the full width, as high as the ribs. The ribs stand on top
+  of the plate at the left and right end, joined to the back wall and highest there.
+- Clip seats sit in the back wall on the 40 mm pitch. You set how many positions there are, shift them
+  sideways in 20 mm steps, and pick which ones get printed, for example 3 positions with only the outer
+  two printed. The back wall stays closed where a seat is left out.
   Where a seat overlaps a rib, the rib is cut back so the T-clip still fits.
 - The thick ends and the ribs stay clear of the T-clips; `npm test` checks this for several holders.
 
@@ -98,8 +104,9 @@ similar things: the shaft goes through a hole, the thick end rests on top of the
 | Plate | Thickness / Pod depth | 4 / 0 | Plate thickness and depth of the pocket for the thick end |
 | Plate | Gap between heads / Hole clearance / Edge margin | 3 / 0.6 / 3 | Spacing and fit |
 | Plate | Front corner radius | 3 | Rounding of the two front corners |
-| Ribs | Rib height / Rib thickness | 30 / 3 | Ribs on top at both ends (height 0 = no ribs) |
-| Clip | Seat positions / Shift sideways | 0 (auto) / 0 | Number of positions on the 40 mm pitch and their sideways shift |
+| Ribs and back | Height / Rib thickness | 30 / 3 | Back wall and ribs at both ends (height 0 = none) |
+| Ribs and back | Back wall | 3 | Thickness of the closed back (0 = open back) |
+| Clip | Seat positions / Shift sideways | 0 (auto) / 0 | Number of positions on the 40 mm pitch and their sideways shift (positive = right) |
 | Clip | Printed seats | all | Which positions get a clip seat |
 | Clip | Height above plate / Clearance | 15 / 0.5 | As for the box |
 

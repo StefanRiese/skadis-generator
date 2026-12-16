@@ -27,12 +27,13 @@ const meshOf = (shape, opts = MESH) => {
 
 async function build(kind, P) {
   const t0 = performance.now();
-  let box, warnings, tclips, objects;
+  let box, warnings, tclips, objects, layout;
   if (kind === "holder") {
     const r = buildHolder(rc, P, seat);
     ({ warnings } = r);
     box = r.holder;
     objects = r.layout.pts.length;
+    layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth };
     tclips = holderClipPositions(P).map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
   } else {
@@ -46,6 +47,7 @@ async function build(kind, P) {
     tclips: tclips.map((c) => meshOf(c)),
     warnings,
     objects,
+    layout,
     size: [x1 - x0, y1 - y0, z1 - z0],
     volume: rc.measureVolume(box),
     ms: performance.now() - t0,
