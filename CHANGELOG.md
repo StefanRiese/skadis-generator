@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
 ### Changed
 
 - Width, depth and height now set the inside (open) size of the box instead of the outer
@@ -66,7 +68,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/StefanRiese/skadis-box-generator/releases/tag/v0.1.0
