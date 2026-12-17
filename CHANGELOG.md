@@ -32,6 +32,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Faster rebuilds: parts that are added or cut out together (holes, interiors, slots, hooks,
+  clip seats) go into one boolean operation instead of one after another, and identical hooks
+  and box interiors are built once and copied. Rebuild after a change in the browser: hook rail
+  about 9.5 → 2.7 s, three boxes 6.7 → 4.2 s, tool holder 2.5 → 1.9 s.
 - Boxes can be as small as 10 mm wide and 10 mm deep (round: 10 mm diameter); before, the
   minimum was 30 × 15 mm.
 - A clip pad that would end inside a rounded back corner now runs out to the side of the box,

@@ -144,6 +144,34 @@ export function clipPositions(P) {
   return seatPositions(P).filter((s) => s.printed).map((s) => [s.x, 0, s.z]);
 }
 
+/**
+ * One boolean of `body` with all `tools` at once ("fuse" or "cut"). Much
+ * faster than fusing or cutting them one by one, because the growing body
+ * is intersected only once.
+ */
+export function booleanAll(rc, body, tools, op = "fuse") {
+  if (!tools.length) return body;
+  if (tools.length === 1) return op === "fuse" ? body.fuse(tools[0]) : body.cut(tools[0]);
+  const oc = rc.getOC();
+  const args = new oc.NCollection_List_TopoDS_Shape();
+  const list = new oc.NCollection_List_TopoDS_Shape();
+  const b = op === "fuse" ? new oc.BRepAlgoAPI_Fuse() : new oc.BRepAlgoAPI_Cut();
+  try {
+    args.Append(body.wrapped);
+    for (const t of tools) list.Append(t.wrapped);
+    b.SetArguments(args);
+    b.SetTools(list);
+    b.Build();
+    if (b.HasErrors()) throw new Error(`${op} of ${tools.length} shapes failed`);
+    b.SimplifyResult(true, true, 0.001);
+    return rc.cast(b.Shape());
+  } finally {
+    b.delete();
+    args.delete();
+    list.delete();
+  }
+}
+
 /** Turn an imported clip part (seat or T-clip) into box orientation. */
 export function orient(part) {
   return part.clone().rotate(180, [0, 0, 0], [0, 0, 1]);
@@ -203,7 +231,7 @@ export function buildBox(rc, P, seat) {
   // --- one outer footprint per box: rounded where the corner is exposed
   // (no neighbour, or the neighbour is shallower or lower), the pad behind
   // each clip seat that overlaps the box, and the concave pad rounding.
-  let body = null;
+  const solids = [];
   boxes.forEach((b, i) => {
     const left = boxes[i - 1], right = boxes[i + 1]; // left = larger X
     const w = b.x1 - b.x0, d = b.depth;
@@ -248,37 +276,47 @@ export function buildBox(rc, P, seat) {
         outline = tryOp(warnings, "pad corner rounding", () => outline.fillet(rf, (c) => c.inList(inner)), outline);
       }
     }
-    const solid = outline.sketchOnPlane("XY").extrude(b.height);
-    body = body ? body.fuse(solid) : solid;
+    solids.push(outline.sketchOnPlane("XY").extrude(b.height));
   });
+  let body = booleanAll(rc, solids[0], solids.slice(1));
   if (P.bottom_fillet > 0) {
     body = tryOp(warnings, "bottom rounding",
       () => body.fillet(P.bottom_fillet, (e) => e.inPlane("XY", 0)), body);
   }
 
   // --- interiors
-  for (const b of boxes) {
-    let cav = cavity(rc, P, b, b.height + 1);
-    if (fl > 0) {
-      cav = tryOp(warnings, "floor rounding",
-        () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
+  // (boxes of the same size share one interior, built once and copied)
+  const cavs = new Map();
+  body = booleanAll(rc, body, boxes.map((b) => {
+    const key = `${b.inner.w}:${b.inner.d}:${b.height}`;
+    if (!cavs.has(key)) {
+      let cav = cavity(rc, P, b, b.height + 1);
+      if (fl > 0) {
+        cav = tryOp(warnings, "floor rounding",
+          () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
+      }
+      cavs.set(key, { cav, x: b.x0 });
     }
-    body = body.cut(cav);
-  }
+    const c = cavs.get(key);
+    return c.cav.clone().translate(b.x0 - c.x, 0, 0);
+  }), "cut");
 
   // --- round hole in the center of each floor, leaving at least a 2 mm rim
   if (P.floor_hole > 0 && fl > 0) {
+    const holes = [];
     for (const b of boxes) {
       const { w, d } = b.inner;
       const dh = Math.min(P.floor_hole, w - 4, d - 4);
       if (dh < 1) { warnings.push("floor hole skipped where a box is too small"); continue; }
       const cx = (b.x0 + b.x1) / 2, cy = y0 + P.back_wall + d / 2;
-      body = body.cut(rc.makeCylinder(dh / 2, fl + 2, [cx, cy, -1], [0, 0, 1]));
+      holes.push(rc.makeCylinder(dh / 2, fl + 2, [cx, cy, -1], [0, 0, 1]));
     }
+    body = booleanAll(rc, body, holes, "cut");
   }
 
   // --- front slot in every box (U shape, open at the top)
   if (P.slot && P.slot_width > 0 && P.slot_depth > 0) {
+    const slots = [], tops = [];
     for (const b of boxes) {
       const h = b.height, yf = y0 + b.depth;
       const round = isRound(P);
@@ -308,10 +346,11 @@ export function buildBox(rc, P, seat) {
         y1 = inside(Math.abs(off) + sw / 2);
         yTop = inside(Math.abs(off) + sw / 2 + Math.max(rt, 0));
       }
-      let slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])
-        .fuse(rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]))
-        .fuse(rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]))
-        .fuse(rc.makeCylinder(sr, y2 - y1, [sx + sw / 2 - sr, y1, h - sd + sr], [0, 1, 0]));
+      let slot = booleanAll(rc, rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5]), [
+        rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]),
+        rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]),
+        rc.makeCylinder(sr, y2 - y1, [sx + sw / 2 - sr, y1, h - sd + sr], [0, 1, 0]),
+      ]);
       if (rt > 0.1) {
         // widen the top of the slot by a quarter round on each side
         const flare = rc.makeBox([sx - sw / 2 - rt, yTop, h - rt], [sx + sw / 2 + rt, y2, h + 5])
@@ -319,12 +358,21 @@ export function buildBox(rc, P, seat) {
           .cut(rc.makeCylinder(rt, y2 - yTop + 2, [sx + sw / 2 + rt, yTop - 1, h - rt], [0, 1, 0]));
         slot = slot.fuse(flare);
       }
-      body = body.cut(slot);
+      slots.push(slot);
       if (!round && P.slot_top_radius > 0) {
-        body = tryOp(warnings, "slot top rounding",
-          () => body.fillet(P.slot_top_radius, (e) =>
-            e.inDirection("Y").inBox([sx - sw / 2 - 0.1, yf - t - 0.1, h - 0.1], [sx + sw / 2 + 0.1, yf + 0.1, h + 0.1])),
-          body);
+        tops.push([[sx - sw / 2 - 0.1, yf - t - 0.1, h - 0.1], [sx + sw / 2 + 0.1, yf + 0.1, h + 0.1]]);
+      }
+    }
+    body = booleanAll(rc, body, slots, "cut");
+    // top rounding of all rectangular slots in one fillet; if that fails, one by one
+    if (tops.length) {
+      const edges = (box) => (e) => e.inDirection("Y").inBox(...box);
+      try {
+        body = body.fillet(P.slot_top_radius, (e) => e.either(tops.map(edges)));
+      } catch {
+        for (const box of tops) {
+          body = tryOp(warnings, "slot top rounding", () => body.fillet(P.slot_top_radius, edges(box)), body);
+        }
       }
     }
   }
@@ -333,11 +381,11 @@ export function buildBox(rc, P, seat) {
 
   // --- clip seats on a tab above the pad
   const lift = Math.max(P.clip_height, CLIP_R + P.clearance);
-  for (const [x, , zc] of clips) {
-    const tab = rc.makeBox([x - CLIP_R, 0, zc - lift - 1], [x + CLIP_R, CLIP_T, zc])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [x, -1, zc], [0, 1, 0]));
-    body = body.fuse(tab).fuse(orient(seat).translate(x, 0, zc));
-  }
+  body = booleanAll(rc, body, clips.flatMap(([x, , zc]) => [
+    rc.makeBox([x - CLIP_R, 0, zc - lift - 1], [x + CLIP_R, CLIP_T, zc])
+      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [x, -1, zc], [0, 1, 0])),
+    orient(seat).translate(x, 0, zc),
+  ]));
   return { box: body, shell, warnings: [...new Set(warnings)] };
 }
 

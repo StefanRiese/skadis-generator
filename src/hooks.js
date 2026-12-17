@@ -6,7 +6,7 @@
 // front), Z = up. The arms sit flush with the bottom of the rail (z = 0), so
 // the part prints as it hangs: arms on the bed, tips growing up.
 
-import { CLIP_R, CLIP_T, orient, clipParams } from "./model.js";
+import { CLIP_R, CLIP_T, orient, clipParams, booleanAll } from "./model.js";
 
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
 const isSame = (P) => !!P.same;
@@ -146,6 +146,38 @@ function hookProfile(rc, P, h, topFillet) {
   return pen.close();
 }
 
+/** One hook at x = 0 with its rounded edges and side fillets. */
+function buildHook(rc, P, h, L, side) {
+  const T = P.thickness, hw = P.hook_width;
+  let hook = hookProfile(rc, P, h, L.topFillet).sketchOnPlane("YZ", -hw / 2).extrude(hw);
+  // round the vertical edges: the front corners of arm and tip (outline
+  // seen from above) and the back corners of the tip; the rail end stays square
+  const tt = Math.min(P.tip_thickness, h.l / 2);
+  const re = Math.min(P.edge_fillet, hw / 2 - 0.1, tt / 2 - 0.1);
+  if (re > 0) {
+    const ye = T + h.l, y0 = T - 1, top = P.arm + h.t + 1;
+    const outline = rc.drawRectangle(hw, ye - y0).translate(0, (y0 + ye) / 2)
+      .fillet(re, (c) => c.inList([[-hw / 2, ye], [hw / 2, ye]]));
+    hook = hook.intersect(outline.sketchOnPlane("XY", -1).extrude(top + 1));
+    if (h.t > 0) {
+      hook = booleanAll(rc, hook, [-1, 1].map((dir) => {
+        const xe = dir * hw / 2, xi = xe - dir * re;
+        return rc.makeBox([Math.min(xe, xi), ye - tt - 0.01, P.arm], [Math.max(xe, xi), ye - tt + re, top])
+          .cut(rc.makeCylinder(re, top - P.arm + 2, [xi, ye - tt + re, P.arm - 1], [0, 0, 1]));
+      }), "cut");
+    }
+  }
+  const s = Math.min(side, Math.max(h.l - tt - 1, 0));
+  if (s > 0) {
+    hook = booleanAll(rc, hook, [-1, 1].map((dir) => {
+      const xe = dir * hw / 2, xo = xe + dir * s;
+      return rc.makeBox([Math.min(xe, xo), T - 0.5, 0], [Math.max(xe, xo), T + s, P.arm])
+        .cut(rc.makeCylinder(s, P.arm + 2, [xo, T + s, -1], [0, 0, 1]));
+    }));
+  }
+  return hook;
+}
+
 /** Build the hook rail. Returns { rail, shell, warnings, layout }. */
 export function buildHookRail(rc, P, seat) {
   const L = hookLayout(P);
@@ -162,50 +194,27 @@ export function buildHookRail(rc, P, seat) {
     const [[, ya], [, yb]] = body.boundingBox.bounds;
     body = body.translate(0, -Math.min(ya, yb), 0);
   }
+  const printed = L.seats.filter((q) => q.printed);
   // opening where a clip seat is printed (the seat fills it)
-  for (const s of L.seats.filter((q) => q.printed)) {
-    body = body.cut(rc.makeCylinder(CLIP_R, T + 2, [s.x, -1, zc], [0, 1, 0]));
-  }
+  body = booleanAll(rc, body, printed.map((s) => rc.makeCylinder(CLIP_R, T + 2, [s.x, -1, zc], [0, 1, 0])), "cut");
 
-  for (const h of L.hooks) {
-    let hook = hookProfile(rc, P, h, L.topFillet).sketchOnPlane("YZ", h.x - hw / 2).extrude(hw);
-    // round the vertical edges: the front corners of arm and tip (outline
-    // seen from above) and the back corners of the tip; the rail end stays square
-    const tt = Math.min(P.tip_thickness, h.l / 2);
-    const re = Math.min(P.edge_fillet, hw / 2 - 0.1, tt / 2 - 0.1);
-    if (re > 0) {
-      const ye = P.thickness + h.l, y0 = P.thickness - 1, top = P.arm + h.t + 1;
-      const outline = rc.drawRectangle(hw, ye - y0).translate(h.x, (y0 + ye) / 2)
-        .fillet(re, (c) => c.inList([[h.x - hw / 2, ye], [h.x + hw / 2, ye]]));
-      hook = hook.intersect(outline.sketchOnPlane("XY", -1).extrude(top + 1));
-      if (h.t > 0) {
-        for (const dir of [-1, 1]) {
-          const xe = h.x + dir * hw / 2, xi = xe - dir * re;
-          hook = hook.cut(rc.makeBox([Math.min(xe, xi), ye - tt - 0.01, P.arm], [Math.max(xe, xi), ye - tt + re, top])
-            .cut(rc.makeCylinder(re, top - P.arm + 2, [xi, ye - tt + re, P.arm - 1], [0, 0, 1])));
-        }
-      }
-    }
-    body = body.fuse(hook);
-    const s = Math.min(side, Math.max(h.l - Math.min(P.tip_thickness, h.l / 2) - 1, 0));
-    if (s > 0) {
-      for (const dir of [-1, 1]) {
-        const xe = h.x + dir * hw / 2;
-        const xo = xe + dir * s;
-        const piece = rc.makeBox([Math.min(xe, xo), T - 0.5, 0], [Math.max(xe, xo), T + s, P.arm])
-          .cut(rc.makeCylinder(s, P.arm + 2, [xo, T + s, -1], [0, 0, 1]));
-        body = body.fuse(piece);
-      }
-    }
-  }
+  // every different hook is built once at x = 0, then copied into place
+  const made = new Map();
+  const hooks = L.hooks.map((h) => {
+    const key = `${h.l}:${h.t}`;
+    if (!made.has(key)) made.set(key, buildHook(rc, P, h, L, side));
+    return made.get(key).clone().translate(h.x, 0, 0);
+  });
+  body = booleanAll(rc, body, hooks);
 
   const shell = body.clone();
 
   // clip seats in the rail
-  for (const s of L.seats.filter((q) => q.printed)) {
-    const tab = rc.makeBox([s.x - CLIP_R, 0, zc - CLIP_R], [s.x + CLIP_R, CLIP_T, zc + CLIP_R])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]));
-    body = body.fuse(tab).fuse(orient(seat).translate(s.x, 0, zc));
-  }
+  const seats = printed.flatMap((s) => [
+    rc.makeBox([s.x - CLIP_R, 0, zc - CLIP_R], [s.x + CLIP_R, CLIP_T, zc + CLIP_R])
+      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0])),
+    orient(seat).translate(s.x, 0, zc),
+  ]);
+  body = booleanAll(rc, body, seats);
   return { rail: body, shell, warnings: [...new Set(warnings)], layout: L };
 }

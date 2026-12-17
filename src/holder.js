@@ -5,7 +5,7 @@
 // Y = depth (0 = Skadis board, +Y = front), Z = up, plate bottom at z = 0.
 // The plate hangs on the same clip seats and T-clips as the box.
 
-import { CLIP_R, CLIP_T, TCLIP_FRONT, orient, clipParams } from "./model.js";
+import { CLIP_R, CLIP_T, TCLIP_FRONT, orient, clipParams, booleanAll } from "./model.js";
 
 const LAYOUT = [{ v: 0, label: "Grid" }, { v: 1, label: "Compact" }];
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
@@ -366,13 +366,11 @@ export function buildHolder(rc, P, seat) {
     }
   }
 
-  // holes and pods
-  for (const p of pts) {
-    body = body.cut(rc.makeCylinder((p.d + P.hole_clearance) / 2, T + 2, [p.x, p.y, -1], [0, 0, 1]));
-    if (pod > 0) {
-      body = body.cut(rc.makeCylinder((p.D + P.hole_clearance) / 2, pod + 1, [p.x, p.y, T - pod], [0, 0, 1]));
-    }
-  }
+  // holes and pods, cut in one go
+  body = booleanAll(rc, body, pts.flatMap((p) => [
+    rc.makeCylinder((p.d + P.hole_clearance) / 2, T + 2, [p.x, p.y, -1], [0, 0, 1]),
+    ...(pod > 0 ? [rc.makeCylinder((p.D + P.hole_clearance) / 2, pod + 1, [p.x, p.y, T - pod], [0, 0, 1])] : []),
+  ]), "cut");
 
   // closed back across the full width, as high as the ribs; open only
   // where a clip seat is printed (the seat fills the opening)
@@ -387,10 +385,10 @@ export function buildHolder(rc, P, seat) {
   const shell = body.clone();
 
   // clip seats on a tab above the back edge
-  for (const s of L.seats.filter((q) => q.printed)) {
-    const tab = rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]));
-    body = body.fuse(tab).fuse(orient(seat).translate(s.x, 0, zc));
-  }
+  body = booleanAll(rc, body, L.seats.filter((q) => q.printed).flatMap((s) => [
+    rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
+      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0])),
+    orient(seat).translate(s.x, 0, zc),
+  ]));
   return { holder: body, shell, warnings, layout: L };
 }
