@@ -36,6 +36,8 @@ export const HOOK_PARAMS = [
   { group: "Hook shape", key: "hook_width", label: "Hook width", value: 8, min: 3, max: 40, step: 0.5 },
   { group: "Hook shape", key: "arm", label: "Arm thickness", value: 6, min: 2, max: 30, step: 0.5 },
   { group: "Hook shape", key: "tip_thickness", label: "Tip thickness", value: 5, min: 2, max: 30, step: 0.5 },
+  { group: "Hook shape", key: "edge_fillet", label: "Edge rounding", value: 1, min: 0, max: 10, step: 0.5,
+    hint: "Vertical edges of the arm end and the tip; 0 = sharp" },
   { group: "Hook shape", key: "top_fillet", label: "Top fillet", value: 4, min: 0, max: 20, step: 0.5,
     hint: "Between the arm and the rail" },
   { group: "Hook shape", key: "side_fillet", label: "Side fillets", value: 4, min: 0, max: 20, step: 0.5,
@@ -166,7 +168,25 @@ export function buildHookRail(rc, P, seat) {
   }
 
   for (const h of L.hooks) {
-    body = body.fuse(hookProfile(rc, P, h, L.topFillet).sketchOnPlane("YZ", h.x - hw / 2).extrude(hw));
+    let hook = hookProfile(rc, P, h, L.topFillet).sketchOnPlane("YZ", h.x - hw / 2).extrude(hw);
+    // round the vertical edges: the front corners of arm and tip (outline
+    // seen from above) and the back corners of the tip; the rail end stays square
+    const tt = Math.min(P.tip_thickness, h.l / 2);
+    const re = Math.min(P.edge_fillet, hw / 2 - 0.1, tt / 2 - 0.1);
+    if (re > 0) {
+      const ye = P.thickness + h.l, y0 = P.thickness - 1, top = P.arm + h.t + 1;
+      const outline = rc.drawRectangle(hw, ye - y0).translate(h.x, (y0 + ye) / 2)
+        .fillet(re, (c) => c.inList([[h.x - hw / 2, ye], [h.x + hw / 2, ye]]));
+      hook = hook.intersect(outline.sketchOnPlane("XY", -1).extrude(top + 1));
+      if (h.t > 0) {
+        for (const dir of [-1, 1]) {
+          const xe = h.x + dir * hw / 2, xi = xe - dir * re;
+          hook = hook.cut(rc.makeBox([Math.min(xe, xi), ye - tt - 0.01, P.arm], [Math.max(xe, xi), ye - tt + re, top])
+            .cut(rc.makeCylinder(re, top - P.arm + 2, [xi, ye - tt + re, P.arm - 1], [0, 0, 1])));
+        }
+      }
+    }
+    body = body.fuse(hook);
     const s = Math.min(side, Math.max(h.l - Math.min(P.tip_thickness, h.l / 2) - 1, 0));
     if (s > 0) {
       for (const dir of [-1, 1]) {

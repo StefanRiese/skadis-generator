@@ -27,6 +27,8 @@ const CASES = [
   ["one hook", { count: 1 }],
   ["no tip, no fillets", { tip: 0, top_fillet: 0, side_fillet: 0 }],
   ["low tip", { tip: 2 }],
+  ["large edge rounding", { edge_fillet: 10 }],
+  ["no edge rounding", { edge_fillet: 0 }],
   ["short hooks, big fillets", { length: 12, top_fillet: 20, side_fillet: 20 }],
   ["tight spacing", { count: 8, spacing: 12, hook_width: 6 }],
   ["wide rail, 2 seats, first not printed", { width: 200, clip_count: 2, clip_skip: 1 }],
@@ -57,6 +59,7 @@ for (const [name, over] of CASES) {
     const open = [...edges.values()].filter((c) => c !== 2).length;
     if (open) fail(`3MF mesh has ${open} edges not shared by exactly two triangles`);
   }
+  if (warnings.some((w) => w.includes("skipped"))) fail("an operation was skipped");
   if (!new OC.BRepCheck_Analyzer(rail.wrapped, true, false).IsValid()) fail("shape not valid");
   if (rail.solids.length !== 1) fail(`${rail.solids.length} solids instead of 1`);
   const sticksOut = warnings.some((w) => w.includes("sticks out"));
