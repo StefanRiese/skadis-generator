@@ -28,8 +28,9 @@ const CASES = [
   ["3 seats, middle not printed", { cols: 5, clip_count: 3, clip_skip: 2 }],
   ["seat under the rib", { cols: 2, rows: 1, clip_count: 2, clip_shift: 20 }],
   ["compact, 20 mixed", { same: 0, layout: 1, max_depth: 90, objects: "A:6:34:3;B:4:26:5;C:3:18:8;D:8:40:2;E:2:12:2" }],
-  ["open back", { back_wall: 0 }],
-  ["thickest back, tall", { back_wall: 5, rib_height: 60, clip_count: 3, clip_skip: 2 }],
+  ["tall back", { rib_height: 60, clip_count: 3, clip_skip: 2 }],
+  ["no ribs, no back wall", { rib_height: 0 }],
+  ["low ribs", { rib_height: 10 }],
 ];
 
 let failed = false;
@@ -78,8 +79,11 @@ for (const [name, over] of CASES) {
       const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(s.x, 0, L.zc);
       const gBody = rc.measureDistanceBetween(shell, c);
       const gHead = heads.length ? Math.min(...heads.map((h) => rc.measureDistanceBetween(h, c))) : Infinity;
-      if (gBody < P.clearance - 0.01 || gHead < P.clearance - 0.01) {
-        fail(`T-clip ${i + 1} at ${ang}°: gap to plate ${gBody.toFixed(2)}, to thick ends ${gHead.toFixed(2)}`);
+      // the back wall is flush with the front of the clip seats, so the T-clip
+      // handle may pass it as close as it passes the seat itself
+      const own = rc.measureDistanceBetween(orient(seat).translate(s.x, 0, L.zc), c);
+      if (gBody < Math.min(P.clearance, own) - 0.01 || gHead < P.clearance - 0.01) {
+        fail(`T-clip ${i + 1} at ${ang}°: gap to plate ${gBody.toFixed(2)} (to its seat ${own.toFixed(2)}), to thick ends ${gHead.toFixed(2)}`);
       }
     }
   }

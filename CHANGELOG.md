@@ -33,6 +33,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Tool holder: the back is always closed and its wall is as thick as the clip seats (5.4 mm),
+  flush with their front; the back wall setting (and the open back) is gone.
 - Faster rebuilds: parts that are added or cut out together (holes, interiors, slots, hooks,
   clip seats) go into one boolean operation instead of one after another, and identical hooks
   and box interiors are built once and copied. Rebuild after a change in the browser: hook rail

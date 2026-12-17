@@ -47,10 +47,8 @@ export const HOLDER_PARAMS = [
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
   { group: "Ribs and back wall", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
-    hint: "Back wall and ribs at the left and right end, on top of the plate (0 = none)" },
+    hint: "Closed back wall and ribs at the left and right end, on top of the plate (0 = none). The back wall is as thick as the clip seats (5.4), flush with them" },
   { group: "Ribs and back wall", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
-  { group: "Ribs and back wall", key: "back_wall", label: "Back wall", value: 3, min: 0, max: 5, step: 0.5,
-    hint: "Thickness of the closed back; the ribs are joined to it (0 = open back)" },
   ...clipParams("plate"),
 ];
 
@@ -348,11 +346,11 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
   // ribs on top at both ends: full height up to the front face of the back
   // wall, then sloping down to the front
   if (ribT > 0 && P.rib_height > 0) {
-    const bw = P.back_wall > 0 ? P.back_wall : 0;
+    const bw = CLIP_T;
     const len = Math.max(d - P.edge, bw + 5);
     for (const x of [-w / 2, w / 2 - ribT]) {
       let pen = rc.draw([0, T - 0.5]).lineTo([0, T + P.rib_height]);
-      if (bw > 0) pen = pen.lineTo([bw, T + P.rib_height]);
+      pen = pen.lineTo([bw, T + P.rib_height]);
       const rib = pen.lineTo([len, T]).lineTo([len, T - 0.5]).close()
         .sketchOnPlane("YZ", x).extrude(ribT);
       body = body.fuse(rib);
@@ -374,10 +372,10 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
 
   // closed back across the full width, as high as the ribs; open only
   // where a clip seat is printed (the seat fills the opening)
-  if (P.back_wall > 0 && P.rib_height > 0) {
-    let wall = rc.makeBox([-w / 2, 0, T - 0.5], [w / 2, P.back_wall, T + P.rib_height]);
+  if (P.rib_height > 0) {
+    let wall = rc.makeBox([-w / 2, 0, T - 0.5], [w / 2, CLIP_T, T + P.rib_height]);
     for (const s of L.seats.filter((q) => q.printed)) {
-      wall = wall.cut(rc.makeCylinder(CLIP_R, P.back_wall + 2, [s.x, -1, zc], [0, 1, 0]));
+      wall = wall.cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]));
     }
     body = body.fuse(wall);
   }
@@ -386,8 +384,12 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
 
   // clip seats on a tab above the back edge
   const printed = L.seats.filter((q) => q.printed);
+  // the tab under a seat is only needed where the back wall (as thick as the
+  // seat) does not already cover it: no or low ribs, or a seat past the end
+  const covered = P.rib_height > 0 && T + P.rib_height >= zc;
+  const tabbed = printed.filter((s) => !covered || Math.abs(s.x) + CLIP_R > w / 2);
   const seats = {
-    tabs: printed.map((s) => rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
+    tabs: tabbed.map((s) => rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
       .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]))),
     places: printed.map((s) => [s.x, zc]),
   };
