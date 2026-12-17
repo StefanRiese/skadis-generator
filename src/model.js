@@ -216,6 +216,16 @@ export function buildBox(rc, P, seat) {
     if (round ? !left : open(left, false)) corners.push([b.x1, y0]);
     if (round ? !right : open(right, false)) corners.push([b.x0, y0]);
     const rr = Math.min(r, w / 2 - 0.01, (isRound(P) ? b.inner.w / 2 + P.back_wall : d / 2) - 0.01);
+    // pads behind the clip seats; a pad that would end inside a rounded back
+    // corner runs out to the side of the box instead, and that corner stays
+    // square (a pad edge on the corner arc leaves slivers that break the bottom rounding)
+    const pads = y0 > 0 ? clips.filter(([x]) => x + CLIP_R > b.x0 && x - CLIP_R < b.x1).map(([x]) => {
+      let p0 = x - CLIP_R, p1 = x + CLIP_R;
+      const drop = (cx) => { const k = corners.findIndex(([qx, qy]) => qx === cx && qy === y0); if (k >= 0) corners.splice(k, 1); };
+      if (p1 <= b.x1 && b.x1 - p1 < rr + 0.5 && corners.some(([qx, qy]) => qx === b.x1 && qy === y0)) { p1 = b.x1; drop(b.x1); }
+      if (p0 >= b.x0 && p0 - b.x0 < rr + 0.5 && corners.some(([qx, qy]) => qx === b.x0 && qy === y0)) { p0 = b.x0; drop(b.x0); }
+      return [p0, p1];
+    }) : [];
     let outline;
     if (round) {
       // round front, square back half that sits flat against the board
@@ -227,13 +237,12 @@ export function buildBox(rc, P, seat) {
     if (corners.length) {
       outline = tryOp(warnings, "corner radius", () => outline.fillet(rr, (c) => c.inList(corners)), outline);
     }
-    if (y0 > 0) {
-      const mine = clips.filter(([x]) => x + CLIP_R > b.x0 && x - CLIP_R < b.x1);
-      for (const [x] of mine) {
-        outline = outline.fuse(rc.drawRectangle(2 * CLIP_R, y0 + 1).translate(x, (y0 + 1) / 2));
+    if (pads.length) {
+      for (const [p0, p1] of pads) {
+        outline = outline.fuse(rc.drawRectangle(p1 - p0, y0 + 1).translate((p0 + p1) / 2, (y0 + 1) / 2));
       }
       const rf = Math.min(P.pad_fillet, y0 - 0.01);
-      const inner = mine.flatMap(([x]) => [[x - CLIP_R, y0], [x + CLIP_R, y0]])
+      const inner = pads.flatMap(([p0, p1]) => [[p0, y0], [p1, y0]])
         .filter(([x]) => x > b.x0 + 0.01 && x < b.x1 - 0.01);
       if (rf > 0 && inner.length) {
         outline = tryOp(warnings, "pad corner rounding", () => outline.fillet(rf, (c) => c.inList(inner)), outline);

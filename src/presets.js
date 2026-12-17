@@ -1,0 +1,21 @@
+// Ready-made starting points. Each preset only lists the values that differ
+// from the defaults of its kind; choosing one resets everything else.
+
+export const PRESETS = {
+  box: [
+    { name: "Small box", values: {} },
+    { name: "Pen cup", values: { shape: 1, diameter: 70, height: 90, slot: 0 } },
+    { name: "Row of bit boxes", values: { box_count: 4, width: 30, depth: 40, height: 25, slot: 0 } },
+    { name: "Glue sticks and markers", values: { shape: 1, box_same: 0, boxes: "30:30:70;30:30:70;45:45:60", slot: 0 } },
+    { name: "Wide tray", values: { width: 160, depth: 60, height: 25, slot: 0 } },
+    { name: "Brush cup with drain hole", values: { shape: 1, diameter: 55, height: 80, slot: 0, floor_hole: 12 } },
+    { name: "Cable sleeve, open bottom", values: { width: 80, depth: 50, height: 60, floor: 0, slot: 0 } },
+  ],
+  holder: [
+    { name: "Screwdrivers, same size", values: {} },
+    { name: "Screwdriver set, mixed", values: { same: 0, layout: 1 } },
+    { name: "Precision screwdrivers", values: { cols: 8, rows: 1, shaft: 3, head: 14 } },
+    { name: "Large screwdrivers", values: { cols: 5, rows: 1, shaft: 8, head: 38 } },
+    { name: "Files and awls", values: { same: 0, layout: 1, objects: "File:8:30:3;Awl:5:30:2;Needle file:4:12:6" } },
+  ],
+};

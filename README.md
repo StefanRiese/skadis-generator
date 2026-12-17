@@ -45,7 +45,8 @@ pods (pockets in a thicker plate) can hold the thick ends.
 
 Both hang on one or more T-clips on the 40 mm SKÅDIS pitch, and both stay clear of the clips.
 You choose which seat positions get printed.
-The main settings are shown first; everything else is under **More settings**. The page URL
+Start from a preset or from scratch. The preview can show a section of the SKÅDIS board
+behind the part. The main settings are shown first; everything else is under **More settings**. The page URL
 holds what you changed, so you can share a design as a link.
 
 ## Downloads

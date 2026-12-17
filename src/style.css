@@ -74,10 +74,13 @@ footer a { color: inherit; }
 }
 #status.busy::before { content: "⟳ "; display: inline-block; }
 #status.error { color: var(--bad); border-color: var(--bad); }
-#showclip {
-  position: absolute; top: 12px; right: 12px; padding: 6px 10px; border-radius: 6px;
+#toggles { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+#toggles label {
+  padding: 6px 10px; border-radius: 6px;
   font-size: 0.85rem; background: var(--panel); border: 1px solid var(--line); cursor: pointer;
 }
+#presets { width: 100%; margin-top: 8px; padding: 6px 8px; font: inherit; font-size: 0.9rem;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
 
 @media (max-width: 800px) {
   body { flex-direction: column-reverse; height: auto; }
@@ -104,6 +107,7 @@ h1 img { flex: none; }
 .seg { display: flex; gap: 4px; grid-column: 2; }
 .seg.wrap { flex-wrap: wrap; }
 .seg button { flex: 1; padding: 6px 4px; min-width: 36px; white-space: nowrap; }
+.row.choice .seg button { flex: 1 1 auto; }
 .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
 .list { display: block; }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
+import { PRESETS } from "./presets.js";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -48,8 +49,17 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 function kindSwitch() {
   const fs = document.createElement("fieldset");
   fs.innerHTML = `<legend>Make</legend><div class="seg" role="group" aria-label="What to make">${Object.entries(KINDS)
-    .map(([k, d]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${d.label}</button>`).join("")}</div>`;
-  fs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    .map(([k, d]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${d.label}</button>`).join("")}</div>
+    <select id="presets" aria-label="Start from a preset"><option value="">Start from a preset…</option>${PRESETS[kind]
+      .map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("")}</select>`;
+  // a preset replaces all settings of this kind: its values on top of the defaults
+  fs.querySelector("#presets").addEventListener("change", (e) => {
+    const preset = PRESETS[kind][Number(e.target.value)];
+    if (!preset) return;
+    framed = false;
+    setParams({ ...KINDS[kind].defaults, ...preset.values });
+  });
+  fs.querySelectorAll("button[data-kind]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.kind === kind) return;
     values[kind] = currentParams();
     kind = b.dataset.kind;
@@ -317,6 +327,7 @@ function makeGrid() {
   grid.material.transparent = true;
   grid.material.opacity = darkScheme.matches ? 0.6 : 0.35;
   if (pos) grid.position.copy(pos);
+  grid.visible = !document.querySelector("#showboard input")?.checked;
   scene.add(grid);
 }
 makeGrid();
@@ -364,6 +375,64 @@ renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, came
 
 document.querySelector("#showclip input").addEventListener("change", (e) => { clipGroup.visible = e.target.checked; });
 
+// SKÅDIS board behind the part: 5 mm thick, front face at y = 0, vertical
+// slot holes (about 5 × 15 mm) every 40 mm in a row, rows 20 mm apart and
+// shifted by 20 mm. The hole grid is lined up with the first T-clip.
+const BOARD = { t: 5, pitch: 40, row: 20, holeW: 5, holeH: 15, margin: 50 };
+const boardMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
+const boardGroup = new THREE.Group();
+boardGroup.visible = false;
+scene.add(boardGroup);
+let lastClips = [];
+const boardToggle = document.querySelector("#showboard input");
+function boardColors() {
+  boardMat.color.set(darkScheme.matches ? 0x8c8c88 : 0xf4f3ef);
+}
+boardColors();
+darkScheme.addEventListener("change", boardColors);
+
+function updateBoard() {
+  for (const c of boardGroup.children) c.geometry.dispose();
+  boardGroup.clear();
+  if (!modelGroup.children.length) return;
+  const bb = new THREE.Box3().setFromObject(modelGroup);
+  const [ax, , az] = lastClips[0] ?? [0, 0, bb.max.z];
+  const { pitch, row, holeW, holeH, margin } = BOARD;
+  // board edges halfway between hole columns / rows, covering the part plus a margin
+  const snap = (v, a, step, dir) => a + (Math[dir](((v - a) / step) - 0.5) + 0.5) * step;
+  const x0 = snap(bb.min.x - margin, ax, row, "floor"), x1 = snap(bb.max.x + margin, ax, row, "ceil");
+  const z0 = snap(bb.min.z - margin, az, row, "floor"), z1 = snap(bb.max.z + margin, az, row, "ceil");
+  const shape = new THREE.Shape();
+  shape.moveTo(x0, z0); shape.lineTo(x1, z0); shape.lineTo(x1, z1); shape.lineTo(x0, z1); shape.closePath();
+  const r = holeW / 2, half = holeH / 2 - r;
+  for (let k = Math.ceil((z0 - az) / row); az + k * row < z1; k++) {
+    const z = az + k * row;
+    if (z - holeH / 2 < z0 + 2 || z + holeH / 2 > z1 - 2) continue;
+    const shift = ((k % 2) + 2) % 2 ? row : 0;
+    for (let i = Math.ceil((x0 - ax - shift) / pitch); ax + shift + i * pitch < x1; i++) {
+      const x = ax + shift + i * pitch;
+      if (x - r < x0 + 2 || x + r > x1 - 2) continue;
+      const hole = new THREE.Path();
+      hole.moveTo(x + r, z - half);
+      hole.lineTo(x + r, z + half);
+      hole.absarc(x, z + half, r, 0, Math.PI, false);
+      hole.lineTo(x - r, z - half);
+      hole.absarc(x, z - half, r, Math.PI, 2 * Math.PI, false);
+      shape.holes.push(hole);
+    }
+  }
+  const g = new THREE.ExtrudeGeometry(shape, { depth: BOARD.t, bevelEnabled: false, curveSegments: 6 });
+  const mesh = new THREE.Mesh(g, boardMat);
+  mesh.rotation.x = Math.PI / 2; // shape plane → XZ, extruded towards -Y (behind the part)
+  boardGroup.add(mesh);
+}
+
+function showBoard(on) {
+  boardGroup.visible = on;
+  grid.visible = !on; // the part hangs on the board, not on the floor
+}
+boardToggle.addEventListener("change", (e) => showBoard(e.target.checked));
+
 // ------------------------------------------------------------ build loop
 const status = document.getElementById("status");
 const exportButtons = [...document.querySelectorAll("[data-export]")];
@@ -391,6 +460,8 @@ async function run() {
     if (lastLayout) syncVisible();
     replace(modelGroup, [r.box], boxMat);
     replace(clipGroup, r.tclips, clipMat);
+    lastClips = r.clips ?? [];
+    updateBoard();
     if (!framed) { frame(); framed = true; }
     setStatus(r.warnings.length ? `Built with warnings: ${r.warnings.join(", ")}` : `Built in ${(r.ms / 1000).toFixed(1)} s`,
       r.warnings.length ? "error" : "");

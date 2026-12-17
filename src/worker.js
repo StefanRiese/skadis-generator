@@ -4,7 +4,7 @@ import wasmUrl from "replicad-opencascadejs/wasm?url";
 import * as rc from "replicad";
 import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
-import { buildBox, placedTclips, tclipPrintPose, orient } from "./model.js";
+import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
 import { build3MF } from "./threemf.js";
 
@@ -27,17 +27,19 @@ const meshOf = (shape, opts = MESH) => {
 
 async function build(kind, P) {
   const t0 = performance.now();
-  let box, warnings, tclips, layout;
+  let box, warnings, tclips, layout, clips;
   if (kind === "holder") {
     const r = buildHolder(rc, P, seat);
     ({ warnings } = r);
     box = r.holder;
     layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth };
-    tclips = holderClipPositions(P).map(([x, y, z]) =>
+    clips = holderClipPositions(P);
+    tclips = clips.map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
   } else {
     ({ box, warnings } = buildBox(rc, P, seat));
     tclips = placedTclips(P, tclip);
+    clips = clipPositions(P);
   }
   last = { kind, P, box, tclips };
   return {
@@ -45,6 +47,7 @@ async function build(kind, P) {
     tclips: tclips.map((c) => meshOf(c)),
     warnings,
     layout,
+    clips,
     ms: performance.now() - t0,
   };
 }

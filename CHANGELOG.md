@@ -17,8 +17,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Box floor hole: a round hole in the center of each floor (`floor_hole`, 0 = none), kept at
   least 2 mm inside the walls.
 
+- Presets: "Start from a preset…" below Box / Tool holder sets up a ready-made design
+  (for example a pen cup, a row of bit boxes or a mixed screwdriver set) to adjust from there.
+- "Show board" in the preview: a SKÅDIS board section behind the part, with the holes lined
+  up with the T-clips (board dimensions approximate).
+
 ### Changed
 
+- A clip pad that would end inside a rounded back corner now runs out to the side of the box,
+  and that corner stays square. This avoids slivers that made the bottom rounding fail.
 - Thin lines between the setting groups, above each heading, instead of between every setting.
 
 ## [0.8.0] - 2026-12-17

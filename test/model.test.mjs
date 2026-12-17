@@ -34,6 +34,7 @@ const CASES = [
   ["no floor, round, slot deeper than the box", { floor: 0, shape: 1, slot_depth: 40 }],
   ["no floor, 2 boxes, slot deeper than the box", { floor: 0, box_count: 2, slot_depth: 40 }],
   ["no floor, round, 2 boxes, no slot", { floor: 0, shape: 1, box_count: 2, slot: 0 }],
+  ["round, pad ending at a rounded corner", { shape: 1, box_same: 0, boxes: "30:30:70;30:30:70;45:45:60", slot: 0 }],
   ["round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50;80:40:25" }],
 ];
 for (const [name, over] of CASES) {
