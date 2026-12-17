@@ -61,8 +61,6 @@ button.primary { width: 100%; background: var(--accent); border-color: var(--acc
 .actions button { flex: 1; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 
-#stats, #printtime { font-size: 0.8rem; color: var(--muted); margin: 12px 0 0; }
-#printtime { margin-top: 4px; }
 footer { font-size: 0.75rem; color: var(--muted); margin-top: 16px; padding-bottom: 12px; }
 footer a { color: inherit; }
 
@@ -133,7 +131,10 @@ fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
   background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, 0.25);
 }
 #downloads h2 { margin-top: 10px; }
-#downloads #stats { margin-top: 10px; }
 @media (max-width: 800px) {
   #downloads { position: static; margin: 16px 0 0; padding: 0; border-top: none; box-shadow: none; }
 }
+
+/* thin line between the settings of a group (the first visible one has none) */
+fieldset > .row { margin: 0; padding: 6px 0; }
+fieldset > .row:not([hidden]) ~ .row { border-top: 1px solid var(--line); }

@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
-import { formatDuration } from "./printtime.js";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -380,7 +379,6 @@ async function run() {
     replace(modelGroup, [r.box], boxMat);
     replace(clipGroup, r.tclips, clipMat);
     if (!framed) { frame(); framed = true; }
-    showStats(r);
     setStatus(r.warnings.length ? `Built with warnings: ${r.warnings.join(", ")}` : `Built in ${(r.ms / 1000).toFixed(1)} s`,
       r.warnings.length ? "error" : "");
     exportButtons.forEach((b) => (b.disabled = false));
@@ -392,21 +390,6 @@ async function run() {
   }
 }
 
-function showStats(r) {
-  const [w, d, h] = r.size;
-  const seats = `${r.tclips.length} clip seat${r.tclips.length === 1 ? "" : "s"}`;
-  const nBoxes = kind === "box" ? boxSizes(currentParams()).length : 1;
-  const extra = r.objects != null ? ` · ${r.objects} objects · ${seats}`
-    : nBoxes > 1 ? ` · ${nBoxes} boxes · ${seats}` : "";
-  document.getElementById("stats").textContent =
-    `Overall ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} mm${extra} · ${(r.volume / 1000).toFixed(1)} cm³ material`;
-  // each value on one line: no break inside "~1 h 25 min at 0.2 mm"
-  const nb = (t) => t.replace(/ /g, "\u00a0");
-  document.getElementById("printtime").textContent =
-    `Print time, Prusa MK3S (rough estimate, without heat-up): ` +
-    r.print.map((p) => nb(`~${formatDuration(p.seconds)} at ${p.layer} mm`)).join(" · ") +
-    ` · ${nb(`~${Math.round(r.print[0].grams)} g PLA`)}`;
-}
 
 // export buttons name the part being made
 function labelExports() {

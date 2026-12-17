@@ -7,7 +7,6 @@ import tclipUrl from "../parts/t-clip.step?url";
 import { buildBox, placedTclips, tclipPrintPose, orient } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
 import { build3MF } from "./threemf.js";
-import { estimatePrint } from "./printtime.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
 const FINE = { tolerance: 0.01, angularTolerance: 0.1 }; // downloads
@@ -28,12 +27,11 @@ const meshOf = (shape, opts = MESH) => {
 
 async function build(kind, P) {
   const t0 = performance.now();
-  let box, warnings, tclips, objects, layout;
+  let box, warnings, tclips, layout;
   if (kind === "holder") {
     const r = buildHolder(rc, P, seat);
     ({ warnings } = r);
     box = r.holder;
-    objects = r.layout.pts.length;
     layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth };
     tclips = holderClipPositions(P).map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
@@ -42,20 +40,11 @@ async function build(kind, P) {
     tclips = placedTclips(P, tclip);
   }
   last = { kind, P, box, tclips };
-  const [[x0, y0, z0], [x1, y1, z1]] = box.boundingBox.bounds;
-  const volume = rc.measureVolume(box);
-  // the print plate: the part as modeled plus the T-clips lying flat
-  const clip = { volume: rc.measureVolume(tclip), area: rc.measureArea(tclip) };
-  const print = estimatePrint([{ volume, area: rc.measureArea(box) }, ...tclips.map(() => clip)], z1 - z0);
   return {
     box: meshOf(box),
     tclips: tclips.map((c) => meshOf(c)),
     warnings,
-    objects,
     layout,
-    size: [x1 - x0, y1 - y0, z1 - z0],
-    volume,
-    print,
     ms: performance.now() - t0,
   };
 }

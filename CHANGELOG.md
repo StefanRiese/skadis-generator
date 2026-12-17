@@ -17,9 +17,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
   as many as fit on the spacing, as for the tool holder. Shared links without a seat count
   now get the automatic number, which is more than one for wider boxes.
 - The download section stays at the bottom of the settings panel while the settings scroll.
-- Rough print time for a Prusa MK3S at 0.2 mm and 0.3 mm layer height, and the filament
-  weight, for the print plate (part and T-clips). It is estimated from volume, surface and
-  height, not sliced, so expect the real time to differ.
 
 ### Changed
 
@@ -31,6 +28,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Box front slot "Offset X" is now "Shift sideways", positive = to the right seen from the
   front. Shared links with `slot_offset_x` now shift the slot to the other side.
 - Box clip seats are numbered from left to right seen from the front.
+- Thin lines between the settings of a group.
 - Box front slot: kept within the flat part of the front wall, so it no longer cuts into the
   corners when it is wider than the box.
 

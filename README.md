@@ -44,8 +44,7 @@ pods (pockets in a thicker plate) can hold the thick ends.
 
 Both hang on one or more T-clips on the 40 mm SKÅDIS pitch, and both stay clear of the clips.
 You choose which seat positions get printed.
-Below the downloads, the page shows a rough print time for a Prusa MK3S (0.2 and 0.3 mm layers)
-and the filament weight. The main settings are shown first; everything else is under **More settings**. The page URL
+The main settings are shown first; everything else is under **More settings**. The page URL
 holds what you changed, so you can share a design as a link.
 
 ## Downloads
