@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { DEFAULTS, buildBox, clearanceReport, boxSizes } from "../src/model.js";
+import { DEFAULTS, buildBox, clearanceReport, boxSizes, boxOffset } from "../src/model.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
@@ -25,6 +25,10 @@ const CASES = [
   ["individual, clip over a step", { box_same: 0, boxes: "30:40:20;30:40:45", clip_count: 1 }],
   ["4 boxes, 3 seats, middle left out", { box_count: 4, width: 35, clip_count: 3, clip_skip: 2 }],
   ["4 boxes, automatic seats", { box_count: 4, width: 35 }],
+  ["round", { shape: 1 }],
+  ["round, no slot, 1 clip", { shape: 1, slot: 0, diameter: 40, height: 60 }],
+  ["round, 3 boxes, slot shifted", { shape: 1, box_count: 3, diameter: 45, slot_offset_x: 8 }],
+  ["round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50;80:40:25" }],
 ];
 for (const [name, over] of CASES) {
   const P = { ...DEFAULTS, ...over };
@@ -42,6 +46,11 @@ for (const [name, over] of CASES) {
     console.log(`  outer width ${(x1 - x0).toFixed(2)} != ${expect.toFixed(2)} (inside widths + walls)`);
     failed = true;
   }
+  // front face: back offset + back wall + inside depth (round: diameter) + wall
+  const front = Math.max(...sizes.map((b) => b.d)) + boxOffset(P) + P.back_wall + P.wall;
+  // (unless the slot cuts the front down to the floor)
+  const slotDown = P.slot && P.slot_depth >= Math.min(...sizes.map((b) => b.h));
+  if (!slotDown && Math.abs(y1 - front) > 0.01) { console.log(`  front at ${y1.toFixed(2)} != ${front.toFixed(2)}`); failed = true; }
   if (box.solids.length !== 1) { console.log(`  ${box.solids.length} solids instead of 1`); failed = true; }
   for (const r of clearanceReport(rc, P, shell, seat, tclip)) {
     console.log(`  ${r.part.padEnd(20)} gap to box ${r.box.toFixed(2)} mm, to interior/space above ${r.space.toFixed(2)} mm`);

@@ -71,16 +71,23 @@ function listEditor(p, value, onChange) {
   const valid = (o) => cols.every((c) => c.type === "text" || (Number.isFinite(o[c.f]) && o[c.f] >= (c.min ?? 0)));
   const format = (list) => list.filter(valid)
     .map((o) => cols.map((c) => (c.type === "text" ? String(o[c.f]).replace(/[:;]/g, " ") : o[c.f])).join(":")).join(";");
-  const template = cols.map((c) => (c.type === "text" ? "minmax(0, 1.6fr)" : "minmax(0, 1fr)")).join(" ") + " 30px";
+  // columns may depend on other settings (when, label as a function); hidden
+  // columns keep their values
+  let ctx = {};
+  const label = (c) => (typeof c.label === "function" ? c.label(ctx) : c.label);
+  const shown = () => cols.filter((c) => !c.when || c.when(ctx));
+  const signature = () => shown().map((c) => `${c.f}:${label(c)}`).join(",");
   const row = document.createElement("div");
   row.className = "row list";
   let list = parse(value);
   const render = () => {
-    row.innerHTML = `<div class="obj-head" style="grid-template-columns:${template}">${cols.map((c) => `<span>${c.label}</span>`).join("")}<span></span></div>
+    const vis = shown();
+    const template = vis.map((c) => (c.type === "text" ? "minmax(0, 1.6fr)" : "minmax(0, 1fr)")).join(" ") + " 30px";
+    row.innerHTML = `<div class="obj-head" style="grid-template-columns:${template}">${vis.map((c) => `<span>${label(c)}</span>`).join("")}<span></span></div>
       ${list.map((o, i) => `<div class="obj" data-i="${i}" style="grid-template-columns:${template}">
-        ${cols.map((c) => c.type === "text"
-          ? `<input type="text" data-f="${c.f}" value="${esc(o[c.f])}" aria-label="${item} ${i + 1} ${c.label}" />`
-          : `<input type="number" data-f="${c.f}" min="${c.min}" max="${c.max}" step="${c.step}" value="${o[c.f]}" aria-label="${item} ${i + 1} ${c.label}" />`).join("")}
+        ${vis.map((c) => c.type === "text"
+          ? `<input type="text" data-f="${c.f}" value="${esc(o[c.f])}" aria-label="${item} ${i + 1} ${label(c)}" />`
+          : `<input type="number" data-f="${c.f}" min="${c.min}" max="${c.max}" step="${c.step}" value="${o[c.f]}" aria-label="${item} ${i + 1} ${label(c)}" />`).join("")}
         <button type="button" class="del" aria-label="Remove ${item} ${i + 1}">×</button></div>`).join("")}
       <button type="button" class="add">Add ${item}</button>${p.hint ? `<div class="hint">${p.hint}</div>` : ""}`;
     row.querySelectorAll(".obj").forEach((el) => {
@@ -102,7 +109,12 @@ function listEditor(p, value, onChange) {
     hooks.after?.();
   };
   render();
-  return { row, hooks, get: () => format(list), set: (v) => { list = parse(v); render(); } };
+  const context = (P) => {
+    const before = signature();
+    ctx = P;
+    if (signature() !== before) render();
+  };
+  return { row, hooks, context, get: () => format(list), set: (v) => { list = parse(v); render(); } };
 }
 
 // one toggle per clip seat position: printed or left out (bit set in clip_skip)
@@ -245,6 +257,7 @@ function syncVisible() {
     if (p.group === "Front slot" && controls) controls.forEach((c) => (c.disabled = !P.slot));
     if (row) row.hidden = p.when ? !p.when(P) : false;
   }
+  for (const entry of Object.values(inputs)) entry.context?.(P);
   for (const fs of form.querySelectorAll("fieldset[data-group]")) {
     fs.hidden = ![...fs.querySelectorAll(":scope > .row")].some((r) => !r.hidden);
   }
@@ -424,7 +437,7 @@ for (const b of exportButtons) {
         ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize()}_`)
         : boxSizes(P).length > 1 || !P.box_same
           ? NAMES[what].replace("skadis_box", "skadis_boxes").replace("skadis_", `skadis_${boxSizes(P).length}x_`)
-          : NAMES[what].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
+          : NAMES[what].replace("skadis_", P.shape ? `skadis_d${P.diameter}x${P.height}_` : `skadis_${P.width}x${P.depth}x${P.height}_`);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) {

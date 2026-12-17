@@ -10,23 +10,31 @@ export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
 
 const sameSize = (P) => !!P.box_same;
+export const isRound = (P) => !!P.shape;
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
+const SHAPES = [{ v: 0, label: "Rectangular" }, { v: 1, label: "Round" }];
 
 // Same structure as the tool holder (holder.js): what is held, how it is
 // laid out, then (under More settings) the body and the clip seats.
 export const PARAMS = [
+  { group: "Boxes", main: true, key: "shape", label: "Shape", type: "choice", options: SHAPES, value: 0,
+    hint: "Round: round front, flat back against the board" },
   { group: "Boxes", main: true, key: "box_same", label: "Sizes", type: "choice", options: SIZES, value: 1,
     hint: "Boxes sit side by side and are joined into one part" },
   { group: "Boxes", main: true, key: "box_count", label: "Number of boxes", value: 1, min: 1, max: 10, step: 1, when: sameSize },
-  { group: "Boxes", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1, when: sameSize },
-  { group: "Boxes", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1, when: sameSize },
+  { group: "Boxes", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1,
+    when: (P) => sameSize(P) && !isRound(P) },
+  { group: "Boxes", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1,
+    when: (P) => sameSize(P) && !isRound(P) },
+  { group: "Boxes", main: true, key: "diameter", label: "Diameter", value: 50, min: 15, max: 300, step: 1,
+    when: (P) => sameSize(P) && isRound(P) },
   { group: "Boxes", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1, when: sameSize,
     hint: "Inside dimensions of each box" },
   { group: "Boxes", main: true, key: "boxes", label: "Box list", type: "list", when: (P) => !sameSize(P),
     value: "60:40:30;30:40:30", itemLabel: "box",
     columns: [
-      { f: "w", label: "Width", min: 10, max: 300, step: 1 },
-      { f: "d", label: "Depth", min: 15, max: 300, step: 1 },
+      { f: "w", label: (P) => (isRound(P) ? "Diameter" : "Width"), min: 10, max: 300, step: 1 },
+      { f: "d", label: "Depth", min: 15, max: 300, step: 1, when: (P) => !isRound(P) },
       { f: "h", label: "Height", min: 8, max: 300, step: 1 },
     ],
     newItem: { w: 40, d: 40, h: 30 },
@@ -35,7 +43,8 @@ export const PARAMS = [
   { group: "Walls", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
-  { group: "Walls", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5 },
+  { group: "Walls", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5,
+    hint: "Round boxes: the two outer back corners" },
   { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
   { group: "Walls", key: "pad_fillet", label: "Pad rounding", value: 3, min: 0, max: 7, step: 0.5,
     hint: "Inner corner between a box and the pad behind it" },
@@ -74,12 +83,15 @@ export function parseBoxes(s) {
 
 /** Inside sizes of all boxes, in order from left to right seen from the front. */
 export function boxSizes(P) {
+  const round = isRound(P);
+  const one = round ? { w: P.diameter, d: P.diameter, h: P.height } : { w: P.width, d: P.depth, h: P.height };
   if (P.box_same ?? 1) {
     const n = Math.max(1, Math.round(P.box_count ?? 1));
-    return Array.from({ length: n }, () => ({ w: P.width, d: P.depth, h: P.height }));
+    return Array.from({ length: n }, () => ({ ...one }));
   }
-  const list = parseBoxes(P.boxes);
-  return list.length ? list : [{ w: P.width, d: P.depth, h: P.height }];
+  // round: the width is the inside diameter, the depth follows from it
+  const list = parseBoxes(P.boxes).map((b) => (round ? { ...b, d: b.w } : b));
+  return list.length ? list : [one];
 }
 
 export function boxOffset(P) {
@@ -134,11 +146,21 @@ export function orient(part) {
   return part.clone().rotate(180, [0, 0, 0], [0, 0, 1]);
 }
 
+/** Round box: center and inside radius of the circle; the back half is square. */
+function roundGeom(P, b) {
+  const ri = b.inner.w / 2;
+  return { cx: (b.x0 + b.x1) / 2, cy: boxOffset(P) + P.back_wall + ri, ri, ro: ri + P.wall };
+}
+
 /** Interior of one box, from the floor up to `top`. */
 function cavity(rc, P, b, top) {
   const t = P.wall, r = P.corner_radius;
   const y0 = boxOffset(P);
   const w = b.x1 - b.x0 - 2 * t;
+  if (isRound(P)) {
+    const { cx, cy, ri } = roundGeom(P, b);
+    return rc.drawCircle(ri).translate(cx, cy).sketchOnPlane("XY", P.floor).extrude(top - P.floor);
+  }
   return rc
     .drawRoundedRectangle(w, b.depth - P.back_wall - t, Math.max(Math.min(r - t, w / 2 - 0.01), 0.5))
     .translate((b.x0 + b.x1) / 2, y0 + (P.back_wall + b.depth - t) / 2)
@@ -180,13 +202,22 @@ export function buildBox(rc, P, seat) {
     const left = boxes[i - 1], right = boxes[i + 1]; // left = larger X
     const w = b.x1 - b.x0, d = b.depth;
     const open = (n, front) => !n || n.height < b.height || (front && n.depth < d);
+    const round = isRound(P);
     const corners = [];
-    if (open(left, true)) corners.push([b.x1, y0 + d]);
-    if (open(right, true)) corners.push([b.x0, y0 + d]);
-    if (open(left, false)) corners.push([b.x1, y0]);
-    if (open(right, false)) corners.push([b.x0, y0]);
-    const rr = Math.min(r, w / 2 - 0.01, d / 2 - 0.01);
-    let outline = rc.drawRectangle(w, d).translate((b.x0 + b.x1) / 2, y0 + d / 2);
+    if (!round && open(left, true)) corners.push([b.x1, y0 + d]);
+    if (!round && open(right, true)) corners.push([b.x0, y0 + d]);
+    // round boxes: only the two outer back corners of the row
+    if (round ? !left : open(left, false)) corners.push([b.x1, y0]);
+    if (round ? !right : open(right, false)) corners.push([b.x0, y0]);
+    const rr = Math.min(r, w / 2 - 0.01, (isRound(P) ? b.inner.w / 2 + P.back_wall : d / 2) - 0.01);
+    let outline;
+    if (round) {
+      // round front, square back half that sits flat against the board
+      const { cx, cy, ro } = roundGeom(P, b);
+      outline = rc.drawRectangle(w, cy - y0).translate(cx, (y0 + cy) / 2).fuse(rc.drawCircle(ro).translate(cx, cy));
+    } else {
+      outline = rc.drawRectangle(w, d).translate((b.x0 + b.x1) / 2, y0 + d / 2);
+    }
     if (corners.length) {
       outline = tryOp(warnings, "corner radius", () => outline.fillet(rr, (c) => c.inList(corners)), outline);
     }
@@ -222,18 +253,43 @@ export function buildBox(rc, P, seat) {
   if (P.slot && P.slot_width > 0 && P.slot_depth > 0) {
     for (const b of boxes) {
       const h = b.height, yf = y0 + b.depth;
-      // keep the slot within the flat part of the front wall
-      const sw = Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2), sd = Math.min(P.slot_depth, h);
+      const round = isRound(P);
+      const cx = (b.x0 + b.x1) / 2;
+      // keep the slot within the flat part of the front wall, or on a round
+      // box within the front part of the circle
+      const off = round ? Math.min(Math.abs(P.slot_offset_x), b.inner.w * 0.25) * Math.sign(P.slot_offset_x) : P.slot_offset_x;
+      const sw = round
+        ? Math.min(P.slot_width, 2 * (0.35 * b.inner.w - Math.abs(off)))
+        : Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2);
+      const sd = Math.min(P.slot_depth, h);
       if (sw < 2) { warnings.push("front slot skipped where a box is too narrow"); continue; }
-      const sx = (b.x0 + b.x1) / 2 - P.slot_offset_x; // +X is left, seen from the front
+      const sx = cx - off; // +X is left, seen from the front
       const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
-      const y1 = yf - t - 1, y2 = yf + 1;
-      const slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])
+      const y2 = yf + 1;
+      let y1 = yf - t - 1, yTop = y1, rt = 0;
+      if (round) {
+        // start just inside the curved wall at the outermost slot edge; the
+        // top rounding is part of the cutter (rounding the edges of the curved
+        // rim with a fillet fails in OpenCascade)
+        const { cy, ri } = roundGeom(P, b);
+        const inside = (e) => cy + Math.sqrt(Math.max(ri * ri - e * e, 0)) - 1;
+        rt = Math.min(P.slot_top_radius, sd - sr, ri - 0.5 - Math.abs(off) - sw / 2);
+        y1 = inside(Math.abs(off) + sw / 2);
+        yTop = inside(Math.abs(off) + sw / 2 + Math.max(rt, 0));
+      }
+      let slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])
         .fuse(rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]))
         .fuse(rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]))
         .fuse(rc.makeCylinder(sr, y2 - y1, [sx + sw / 2 - sr, y1, h - sd + sr], [0, 1, 0]));
+      if (rt > 0.1) {
+        // widen the top of the slot by a quarter round on each side
+        const flare = rc.makeBox([sx - sw / 2 - rt, yTop, h - rt], [sx + sw / 2 + rt, y2, h + 5])
+          .cut(rc.makeCylinder(rt, y2 - yTop + 2, [sx - sw / 2 - rt, yTop - 1, h - rt], [0, 1, 0]))
+          .cut(rc.makeCylinder(rt, y2 - yTop + 2, [sx + sw / 2 + rt, yTop - 1, h - rt], [0, 1, 0]));
+        slot = slot.fuse(flare);
+      }
       body = body.cut(slot);
-      if (P.slot_top_radius > 0) {
+      if (!round && P.slot_top_radius > 0) {
         body = tryOp(warnings, "slot top rounding",
           () => body.fillet(P.slot_top_radius, (e) =>
             e.inDirection("Y").inBox([sx - sw / 2 - 0.1, yf - t - 0.1, h - 0.1], [sx + sw / 2 + 0.1, yf + 0.1, h + 0.1])),
