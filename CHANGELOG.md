@@ -16,7 +16,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
   The clip setting is now called "Seat positions" and goes up to 12; 0 (the new default) means
   as many as fit on the spacing, as for the tool holder. Shared links without a seat count
   now get the automatic number, which is more than one for wider boxes.
-- The download section stays at the bottom of the settings panel while the settings scroll.
+- The download section is fixed at the bottom of the settings panel; only the settings above it scroll.
 
 ### Changed
 
