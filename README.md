@@ -21,9 +21,10 @@ twist T-clips that sit in clip seats at the back.
 
 **Live:** https://stefanriese.github.io/skadis-box-generator/
 
-| Light mode | Dark mode |
-|---|---|
-| [![Screenshot of the Skadis Box Generator in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/) | [![Screenshot of the Skadis Box Generator in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-box-generator/) |
+| | Light mode | Dark mode |
+|---|---|---|
+| **Box** | [![Screenshot in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/) | [![Screenshot of the box in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-box-generator/) |
+| **Tool holder** | [![Screenshot in light mode: list of tools on the left, 3D preview of a tool holder plate with holes, ribs, a closed back and three T-clips on the right](docs/screenshot-holder.png)](https://stefanriese.github.io/skadis-box-generator/#kind=holder&same=0&layout=1) | [![Screenshot of the tool holder in dark mode](docs/screenshot-holder-dark.png)](https://stefanriese.github.io/skadis-box-generator/#kind=holder&same=0&layout=1) |
 
 The page follows your system's light or dark setting.
 
@@ -55,47 +56,6 @@ holds what you changed, so you can share a design as a link.
 | Box / Holder | `.step` / `.stl` |
 | T-clip | `.stl`, lying flat for printing |
 | Assembly | `.step` with the part and the inserted T-clip(s), for checking the fit |
-
-## Development
-
-Requires Node.js 22+.
-
-```bash
-npm install
-npm run dev       # local dev server
-npm test          # builds test boxes and tool holders in Node and checks the clearances
-npm run build     # static site in dist/
-npm run preview   # serve dist/ locally
-```
-
-### Project layout
-
-| Path | Contents |
-|---|---|
-| `index.html`, `src/main.js`, `src/style.css` | Page, parameter form, three.js preview, downloads |
-| `src/worker.js` | Web worker: loads OpenCascade, builds the model, exports files |
-| `src/model.js` | The parametric box and its parameter definitions |
-| `src/holder.js` | The tool holder plate: parameters, layout (grid / compact) and model |
-| `src/threemf.js` | 3MF writer (separate object per part) |
-| `parts/` | Clip seat and T-clip STEP files (used unchanged) |
-| `test/model.test.mjs`, `test/holder.test.mjs` | Node checks of the box and the tool holder |
-| `python/` | Original CadQuery version (reference, run from the command line) |
-| `.github/workflows/deploy.yml` | Builds, tests and deploys to GitHub Pages |
-
-### Deploying
-
-Every push to `main` builds and tests the site, then deploys it to GitHub Pages.
-One-time setup: in the repository, go to **Settings → Pages → Build and deployment**
-and set **Source** to **GitHub Actions**.
-
-### Python reference version
-
-```bash
-cd python
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python skadis_box.py width=90 slot_width=40
-```
 
 ## Coordinate system
 
