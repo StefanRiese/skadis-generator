@@ -4,7 +4,7 @@ import wasmUrl from "replicad-opencascadejs/wasm?url";
 import * as rc from "replicad";
 import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
-import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions } from "./model.js";
+import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions, fuseSeatParts } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
 import { buildHookRail, hookClipPositions } from "./hooks.js";
 import { build3MF } from "./threemf.js";
@@ -12,7 +12,8 @@ import { build3MF } from "./threemf.js";
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
 const FINE = { tolerance: 0.01, angularTolerance: 0.1 }; // downloads
 
-let seat, tclip, last; // last = { kind, P, box, tclips }
+let seat, tclip, last; // last = { kind, P, shell, seats, tclips, part }
+let seatMesh; // preview mesh of one clip seat at the origin, copied to every seat position
 
 const ready = (async () => {
   const OC = await opencascade({ locateFile: () => wasmUrl });
@@ -28,10 +29,12 @@ const meshOf = (shape, opts = MESH) => {
 
 async function build(kind, P) {
   const t0 = performance.now();
-  let box, warnings, tclips, layout, clips;
+  // the clip seats are not joined to the part for the preview (that boolean
+  // with the imported seat is slow); the downloads join them once (fullPart)
+  let box, warnings, tclips, layout, clips, seats;
   if (kind === "holder" || kind === "hooks") {
-    const r = kind === "holder" ? buildHolder(rc, P, seat) : buildHookRail(rc, P, seat);
-    ({ warnings } = r);
+    const r = kind === "holder" ? buildHolder(rc, P, seat, { fuseSeats: false }) : buildHookRail(rc, P, seat, { fuseSeats: false });
+    ({ warnings, seats } = r);
     box = r.holder ?? r.rail;
     layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth,
       height: r.layout.height, hooks: r.layout.hooks?.length };
@@ -39,13 +42,14 @@ async function build(kind, P) {
     tclips = clips.map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
   } else {
-    ({ box, warnings } = buildBox(rc, P, seat));
+    ({ box, warnings, seats } = buildBox(rc, P, seat, { fuseSeats: false }));
     tclips = placedTclips(P, tclip);
     clips = clipPositions(P);
   }
-  last = { kind, P, box, tclips };
+  last = { kind, P, shell: box, seats, tclips, part: null };
+  seatMesh ??= meshOf(orient(seat));
   return {
-    box: meshOf(box),
+    box: [meshOf(box), ...seats.tabs.map((t) => meshOf(t)), ...seats.places.map(([x, z]) => moved(seatMesh, x, z))],
     tclips: tclips.map((c) => meshOf(c)),
     warnings,
     layout,
@@ -54,9 +58,23 @@ async function build(kind, P) {
   };
 }
 
+/** Copy of a mesh moved by (x, 0, z). */
+function moved(m, x, z) {
+  const v = Float32Array.from(m.vertices);
+  for (let i = 0; i < v.length; i += 3) { v[i] += x; v[i + 2] += z; }
+  return { ...m, vertices: v };
+}
+
+/** The part with its clip seats joined, built on the first download. */
+function fullPart() {
+  last.part ??= fuseSeatParts(rc, last.shell, last.seats, seat);
+  return last.part;
+}
+
 function exportFile(kind) {
   if (!last) throw new Error("nothing built yet");
-  const { box, tclips } = last;
+  const { tclips } = last;
+  const box = fullPart();
   const part = { holder: "holder", hooks: "hook rail" }[last.kind] ?? "box";
   switch (kind) {
     case "plate-3mf": {

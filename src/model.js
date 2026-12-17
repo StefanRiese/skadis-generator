@@ -172,6 +172,15 @@ export function booleanAll(rc, body, tools, op = "fuse") {
   }
 }
 
+/**
+ * Join the clip seat tabs and the imported clip seats to the part. Builders
+ * can leave this out (fuseSeats: false) so the preview draws them as
+ * separate pieces; the downloads then call this once.
+ */
+export function fuseSeatParts(rc, body, { tabs, places }, seat) {
+  return booleanAll(rc, body, [...tabs, ...places.map(([x, z]) => orient(seat).translate(x, 0, z))]);
+}
+
 /** Turn an imported clip part (seat or T-clip) into box orientation. */
 export function orient(part) {
   return part.clone().rotate(180, [0, 0, 0], [0, 0, 1]);
@@ -216,7 +225,7 @@ function tryOp(warnings, label, fn, fallback) {
  * `seat` is the imported clip seat STEP shape (original frame). `P` uses
  * inside dimensions. Returns { box, shell, warnings }.
  */
-export function buildBox(rc, P, seat) {
+export function buildBox(rc, P, seat, { fuseSeats = true } = {}) {
   const warnings = [];
   const { wall: t, floor: fl, corner_radius: r } = P;
   const y0 = boxOffset(P);
@@ -381,12 +390,11 @@ export function buildBox(rc, P, seat) {
 
   // --- clip seats on a tab above the pad
   const lift = Math.max(P.clip_height, CLIP_R + P.clearance);
-  body = booleanAll(rc, body, clips.flatMap(([x, , zc]) => [
-    rc.makeBox([x - CLIP_R, 0, zc - lift - 1], [x + CLIP_R, CLIP_T, zc])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [x, -1, zc], [0, 1, 0])),
-    orient(seat).translate(x, 0, zc),
-  ]));
-  return { box: body, shell, warnings: [...new Set(warnings)] };
+  const tabs = clips.map(([x, , zc]) => rc.makeBox([x - CLIP_R, 0, zc - lift - 1], [x + CLIP_R, CLIP_T, zc])
+    .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [x, -1, zc], [0, 1, 0])));
+  const seats = { tabs, places: clips.map(([x, , z]) => [x, z]) };
+  if (fuseSeats) body = fuseSeatParts(rc, body, seats, seat);
+  return { box: body, shell, seats, warnings: [...new Set(warnings)] };
 }
 
 /** T-clips placed in their seats, turned 90° into the locked (horizontal) position. */

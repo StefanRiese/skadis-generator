@@ -13,7 +13,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
   the rail by a top fillet and side fillets, with rounded vertical edges at the arm end and tip
   (`edge_fillet`, default 1 mm). All hooks the same (number, length, tip height) or a
   hook list with its own length and tip height per hook; spacing, hook width, arm and tip
-  thickness, rail height, thickness, corner radius and width can be set. The arms sit flush with
+  thickness, rail height, corner radius, edge margin (outer hooks to the rail ends) and width
+  can be set. The rail is as thick as the clip seats (5.4 mm), flush with their front. The arms sit flush with
   the bottom of the rail, so it prints as it hangs. Same clip seats and T-clips as the others,
   four presets, shared links use `kind=hooks`.
 - Round boxes (Shape: Rectangular / Round): a round front with a flat back half that sits
@@ -36,6 +37,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   clip seats) go into one boolean operation instead of one after another, and identical hooks
   and box interiors are built once and copied. Rebuild after a change in the browser: hook rail
   about 9.5 → 2.7 s, three boxes 6.7 → 4.2 s, tool holder 2.5 → 1.9 s.
+- The preview draws the clip seats as separate pieces; they are joined to the part only for the
+  downloads (once, on the first download). Rebuilds get faster again: hook rail about 1.9 s,
+  three boxes 2.7 s, tool holder 1.3 s, one box 1.2–1.5 s. The downloaded files are unchanged.
 - Boxes can be as small as 10 mm wide and 10 mm deep (round: 10 mm diameter); before, the
   minimum was 30 × 15 mm.
 - A clip pad that would end inside a rounded back corner now runs out to the side of the box,

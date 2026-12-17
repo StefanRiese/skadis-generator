@@ -460,7 +460,7 @@ async function run() {
     const r = await call({ type: "build", kind, params: P });
     lastLayout = r.layout ?? null;
     if (lastLayout) syncVisible();
-    replace(modelGroup, [r.box], boxMat);
+    replace(modelGroup, r.box, boxMat);
     replace(clipGroup, r.tclips, clipMat);
     lastClips = r.clips ?? [];
     updateBoard();

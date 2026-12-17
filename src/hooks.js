@@ -6,7 +6,7 @@
 // front), Z = up. The arms sit flush with the bottom of the rail (z = 0), so
 // the part prints as it hangs: arms on the bed, tips growing up.
 
-import { CLIP_R, CLIP_T, orient, clipParams, booleanAll } from "./model.js";
+import { CLIP_R, CLIP_T, clipParams, booleanAll, fuseSeatParts } from "./model.js";
 
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
 const isSame = (P) => !!P.same;
@@ -43,10 +43,10 @@ export const HOOK_PARAMS = [
   { group: "Hook shape", key: "side_fillet", label: "Side fillets", value: 4, min: 0, max: 20, step: 0.5,
     hint: "Both sides of the arm where it meets the rail; 0 = none" },
   { group: "Rail", key: "height", label: "Height", value: 40, min: 10, max: 200, step: 1,
-    hint: "Raised automatically when the clip seats need more" },
-  { group: "Rail", key: "thickness", label: "Thickness", value: 5, min: 2, max: 5, step: 0.5,
-    hint: "At most 5, so the T-clip keeps its clearance" },
+    hint: "Raised automatically when the clip seats need more. The rail is as thick as the clip seats (5.4)" },
   { group: "Rail", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5 },
+  { group: "Rail", key: "edge", label: "Edge margin", value: 3, min: 0, max: 50, step: 0.5,
+    hint: "From the outer hooks (with their side fillets) to the ends of the rail" },
   { group: "Rail", key: "width", label: "Width", value: 0, min: 0, max: 600, step: 1,
     hint: "0 = just wide enough for the hooks" },
   ...clipParams("hook arms"),
@@ -81,10 +81,9 @@ export function hookLayout(P) {
   const hw = P.hook_width;
   const side = Math.min(P.side_fillet, ...hooks.map((h) => Math.max(h.l - Math.min(P.tip_thickness, h.l / 2) - 1, 0)));
   if (P.spacing < hw + 2) warnings.push("spacing is smaller than hook width + 2");
-  // hooks plus side fillets must fit; the clip seats too
-  const need = Math.max((n - 1) * P.spacing + hw + 2 * side + 2, 2 * CLIP_R + 2);
-  const auto = Math.max(n * P.spacing, need);
-  let width = P.width > 0 ? P.width : auto;
+  // hooks with their side fillets plus the edge margin; at least one clip seat wide
+  const need = Math.max((n - 1) * P.spacing + hw + 2 * (side + P.edge), 2 * CLIP_R + 2);
+  let width = P.width > 0 ? P.width : need;
   if (width < need) {
     warnings.push("rail width raised to fit the hooks");
     width = need;
@@ -108,7 +107,7 @@ export function hookLayout(P) {
   seats.forEach((s, i) => {
     if (s.printed && Math.abs(s.x) + CLIP_R > width / 2 + 0.01) warnings.push(`clip seat ${i + 1} sticks out past the rail`);
   });
-  const depth = P.thickness + Math.max(...placed.map((h) => h.l), 0);
+  const depth = CLIP_T + Math.max(...placed.map((h) => h.l), 0);
   return { hooks: placed, width, height, depth, zc, seats, side, topFillet, warnings };
 }
 
@@ -120,7 +119,7 @@ export function hookClipPositions(P) {
 
 /** Side profile of one hook in the YZ plane (u = Y, v = Z), from inside the rail to the tip. */
 function hookProfile(rc, P, h, topFillet) {
-  const T = P.thickness, a = P.arm;
+  const T = CLIP_T, a = P.arm;
   const ye = T + h.l;
   const tt = Math.min(P.tip_thickness, h.l / 2);
   const top = a + h.t;
@@ -148,7 +147,7 @@ function hookProfile(rc, P, h, topFillet) {
 
 /** One hook at x = 0 with its rounded edges and side fillets. */
 function buildHook(rc, P, h, L, side) {
-  const T = P.thickness, hw = P.hook_width;
+  const T = CLIP_T, hw = P.hook_width;
   let hook = hookProfile(rc, P, h, L.topFillet).sketchOnPlane("YZ", -hw / 2).extrude(hw);
   // round the vertical edges: the front corners of arm and tip (outline
   // seen from above) and the back corners of the tip; the rail end stays square
@@ -179,11 +178,11 @@ function buildHook(rc, P, h, L, side) {
 }
 
 /** Build the hook rail. Returns { rail, shell, warnings, layout }. */
-export function buildHookRail(rc, P, seat) {
+export function buildHookRail(rc, P, seat, { fuseSeats = true } = {}) {
   const L = hookLayout(P);
   const warnings = [...L.warnings];
   const { width: w, height: H, zc, side } = L;
-  const T = P.thickness, hw = P.hook_width;
+  const T = CLIP_T, hw = P.hook_width;
 
   // rail against the board, corners rounded as seen from the front
   const r = Math.min(P.corner_radius, w / 2 - 0.01, H / 2 - 0.01);
@@ -210,11 +209,11 @@ export function buildHookRail(rc, P, seat) {
   const shell = body.clone();
 
   // clip seats in the rail
-  const seats = printed.flatMap((s) => [
-    rc.makeBox([s.x - CLIP_R, 0, zc - CLIP_R], [s.x + CLIP_R, CLIP_T, zc + CLIP_R])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0])),
-    orient(seat).translate(s.x, 0, zc),
-  ]);
-  body = booleanAll(rc, body, seats);
-  return { rail: body, shell, warnings: [...new Set(warnings)], layout: L };
+  const seats = {
+    // no tabs: the rail is as thick as a seat, so the rail around the opening is the tab
+    tabs: [],
+    places: printed.map((s) => [s.x, zc]),
+  };
+  if (fuseSeats) body = fuseSeatParts(rc, body, seats, seat);
+  return { rail: body, shell, seats, warnings: [...new Set(warnings)], layout: L };
 }

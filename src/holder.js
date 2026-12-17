@@ -5,7 +5,7 @@
 // Y = depth (0 = Skadis board, +Y = front), Z = up, plate bottom at z = 0.
 // The plate hangs on the same clip seats and T-clips as the box.
 
-import { CLIP_R, CLIP_T, TCLIP_FRONT, orient, clipParams, booleanAll } from "./model.js";
+import { CLIP_R, CLIP_T, TCLIP_FRONT, clipParams, booleanAll, fuseSeatParts } from "./model.js";
 
 const LAYOUT = [{ v: 0, label: "Grid" }, { v: 1, label: "Compact" }];
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
@@ -332,7 +332,7 @@ export function holderClipPositions(P) {
 }
 
 /** Build the plate. Returns { holder, shell, warnings, layout }. */
-export function buildHolder(rc, P, seat) {
+export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
   const L = holderLayout(P);
   const warnings = [...L.warnings];
   const { width: w, depth: d, pts, zc, pod, ribT } = L;
@@ -385,10 +385,12 @@ export function buildHolder(rc, P, seat) {
   const shell = body.clone();
 
   // clip seats on a tab above the back edge
-  body = booleanAll(rc, body, L.seats.filter((q) => q.printed).flatMap((s) => [
-    rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0])),
-    orient(seat).translate(s.x, 0, zc),
-  ]));
-  return { holder: body, shell, warnings, layout: L };
+  const printed = L.seats.filter((q) => q.printed);
+  const seats = {
+    tabs: printed.map((s) => rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
+      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]))),
+    places: printed.map((s) => [s.x, zc]),
+  };
+  if (fuseSeats) body = fuseSeatParts(rc, body, seats, seat);
+  return { holder: body, shell, seats, warnings, layout: L };
 }
