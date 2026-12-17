@@ -6,6 +6,7 @@ import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
 import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
+import { buildHookRail, hookClipPositions } from "./hooks.js";
 import { build3MF } from "./threemf.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
@@ -28,12 +29,13 @@ const meshOf = (shape, opts = MESH) => {
 async function build(kind, P) {
   const t0 = performance.now();
   let box, warnings, tclips, layout, clips;
-  if (kind === "holder") {
-    const r = buildHolder(rc, P, seat);
+  if (kind === "holder" || kind === "hooks") {
+    const r = kind === "holder" ? buildHolder(rc, P, seat) : buildHookRail(rc, P, seat);
     ({ warnings } = r);
-    box = r.holder;
-    layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth };
-    clips = holderClipPositions(P);
+    box = r.holder ?? r.rail;
+    layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth,
+      height: r.layout.height, hooks: r.layout.hooks?.length };
+    clips = kind === "holder" ? holderClipPositions(P) : hookClipPositions(P);
     tclips = clips.map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
   } else {
@@ -55,7 +57,7 @@ async function build(kind, P) {
 function exportFile(kind) {
   if (!last) throw new Error("nothing built yet");
   const { box, tclips } = last;
-  const part = last.kind === "holder" ? "holder" : "box";
+  const part = { holder: "holder", hooks: "hook rail" }[last.kind] ?? "box";
   switch (kind) {
     case "plate-3mf": {
       const [[, ymin], [xmax]] = box.boundingBox.bounds;
@@ -73,7 +75,7 @@ function exportFile(kind) {
       return tclipPrintPose(tclip, 0).blobSTL({ ...FINE, binary: true });
     case "assembly-step":
       return rc.exportSTEP([
-        { shape: box.clone(), name: part, color: "#d9661a" },
+        { shape: box.clone(), name: part.replace(" ", "_"), color: "#d9661a" },
         ...tclips.map((c, i) => ({ shape: c.clone(), name: `tclip_${i + 1}`, color: "#cccccc" })),
       ]);
     default:

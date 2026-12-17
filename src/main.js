@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
+import { HOOK_PARAMS, HOOK_DEFAULTS } from "./hooks.js";
 import { PRESETS } from "./presets.js";
 
 // ------------------------------------------------------------ worker RPC
@@ -23,12 +24,13 @@ const call = (msg) => new Promise((resolve, reject) => {
 const KINDS = {
   box: { label: "Box", params: PARAMS, defaults: DEFAULTS },
   holder: { label: "Tool holder", params: HOLDER_PARAMS, defaults: HOLDER_DEFAULTS },
+  hooks: { label: "Hook rail", params: HOOK_PARAMS, defaults: HOOK_DEFAULTS },
 };
 const form = document.getElementById("params");
 let kind = "box";
 let inputs = {};
-const values = { box: { ...DEFAULTS }, holder: { ...HOLDER_DEFAULTS } };
-let lastLayout = null; // holder layout of the last build: { seats, width, depth }
+const values = { box: { ...DEFAULTS }, holder: { ...HOLDER_DEFAULTS }, hooks: { ...HOOK_DEFAULTS } };
+let lastLayout = null; // holder / hook rail layout of the last build: { seats, width, depth, height, hooks }
 
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
@@ -136,7 +138,7 @@ function seatsEditor(p, value, onChange) {
   const render = (n) => {
     row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
       `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
-      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${kind === "holder" ? "; the back wall stays closed there" : ""}</div>`;
+      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${{ holder: "; the back wall stays closed there", hooks: "; the rail stays closed there" }[kind] ?? ""}</div>`;
     row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       skip ^= 1 << Number(b.dataset.i);
       render(n);
@@ -477,7 +479,7 @@ async function run() {
 
 // export buttons name the part being made
 function labelExports() {
-  const part = kind === "holder" ? "Holder" : "Box";
+  const part = { holder: "Holder", hooks: "Hook rail" }[kind] ?? "Box";
   for (const b of exportButtons) {
     if (b.dataset.export === "plate-3mf") b.textContent = `Print plate (.3mf) — ${part.toLowerCase()} + T-clip`;
     if (b.dataset.export === "box-step") b.textContent = `${part} (.step)`;
@@ -506,7 +508,9 @@ for (const b of exportButtons) {
       a.href = URL.createObjectURL(blob);
       a.download = kind === "holder"
         ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize()}_`)
-        : boxSizes(P).length > 1 || !P.box_same
+        : kind === "hooks"
+          ? NAMES[what].replace("skadis_box", "skadis_hookrail").replace("skadis_", `skadis_${lastLayout?.hooks ?? ""}hooks_`)
+          : boxSizes(P).length > 1 || !P.box_same
           ? NAMES[what].replace("skadis_box", "skadis_boxes").replace("skadis_", `skadis_${boxSizes(P).length}x_`)
           : NAMES[what].replace("skadis_", P.shape ? `skadis_d${P.diameter}x${P.height}_` : `skadis_${P.width}x${P.depth}x${P.height}_`);
       a.click();

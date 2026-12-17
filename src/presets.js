@@ -18,4 +18,10 @@ export const PRESETS = {
     { name: "Large screwdrivers", values: { cols: 5, rows: 1, shaft: 8, head: 38 } },
     { name: "Files and awls", values: { same: 0, layout: 1, objects: "File:8:30:3;Awl:5:30:2;Needle file:4:12:6" } },
   ],
+  hooks: [
+    { name: "Lanyards and loops", values: {} },
+    { name: "Lanyard, tape measure, scissors", values: { same: 0 } },
+    { name: "Key hooks", values: { count: 8, length: 25, tip: 8, spacing: 16, hook_width: 6, arm: 5, side_fillet: 3 } },
+    { name: "Long hooks for cables", values: { count: 3, length: 70, tip: 15, spacing: 45, hook_width: 10, arm: 9, tip_thickness: 6 } },
+  ],
 };

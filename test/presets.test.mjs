@@ -1,9 +1,10 @@
 // Every preset may only set existing parameters, with values inside their ranges.
 import { PARAMS } from "../src/model.js";
 import { HOLDER_PARAMS } from "../src/holder.js";
+import { HOOK_PARAMS } from "../src/hooks.js";
 import { PRESETS } from "../src/presets.js";
 
-const KINDS = { box: PARAMS, holder: HOLDER_PARAMS };
+const KINDS = { box: PARAMS, holder: HOLDER_PARAMS, hooks: HOOK_PARAMS };
 let failed = false;
 for (const [kind, list] of Object.entries(PRESETS)) {
   for (const { name, values } of list) {

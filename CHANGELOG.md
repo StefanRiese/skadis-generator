@@ -8,6 +8,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Hook rail, a third object type next to Box and Tool holder: a rail with a row of hooks for
+  tools with a string or a loop. Each hook is an arm straight out with a raised tip, joined to
+  the rail by a top fillet and side fillets. All hooks the same (number, length, tip height) or a
+  hook list with its own length and tip height per hook; spacing, hook width, arm and tip
+  thickness, rail height, thickness, corner radius and width can be set. The arms sit flush with
+  the bottom of the rail, so it prints as it hangs. Same clip seats and T-clips as the others,
+  four presets, shared links use `kind=hooks`.
 - Round boxes (Shape: Rectangular / Round): a round front with a flat back half that sits
   against the board, set by the inside diameter. Works for one box, several boxes and the box
   list (diameter and height per box). The front slot follows the curved wall; its top rounding

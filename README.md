@@ -15,8 +15,8 @@
 ![Output](https://img.shields.io/badge/output-STEP%20%7C%20STL%20%7C%203MF-lightgrey)
 ![Built with](https://img.shields.io/badge/built%20with-replicad%20%2B%20three.js-555)
 
-A parametric box and tool holder plate for the IKEA SKÅDIS pegboard that runs in your browser.
-You set the size, see a 3D preview, and download STEP, STL or a print-ready 3MF. Both hang on
+A parametric box, tool holder plate and hook rail for the IKEA SKÅDIS pegboard that runs in your browser.
+You set the size, see a 3D preview, and download STEP, STL or a print-ready 3MF. All of them hang on
 twist T-clips that sit in clip seats at the back.
 
 **Live:** https://stefanriese.github.io/skadis-box-generator/
@@ -43,7 +43,13 @@ thick end), all the same or as a list. Place them in a grid or let the generator
 narrow as possible on the wall. The back is closed and ribs at both ends keep the plate stiff;
 pods (pockets in a thicker plate) can hold the thick ends.
 
-Both hang on one or more T-clips on the 40 mm SKÅDIS pitch, and both stay clear of the clips.
+**Hook rail** – a row of hooks for tools with a string or a loop (lanyards, tape measures,
+scissors). Each hook is an arm straight out from the rail with a raised tip that keeps the loop
+on, joined to the rail with fillets on top and at both sides. All hooks the same or each with its
+own length and tip height. The arms sit at the bottom of the rail, so it prints as it hangs,
+without supports.
+
+All of them hang on one or more T-clips on the 40 mm SKÅDIS pitch and stay clear of the clips.
 You choose which seat positions get printed.
 Start from a preset or from scratch. The preview can show a section of the SKÅDIS board
 behind the part. The main settings are shown first; everything else is under **More settings**. The page URL
@@ -54,7 +60,7 @@ holds what you changed, so you can share a design as a link.
 | Button | File |
 |---|---|
 | Print plate | `.3mf` with the part and the T-clip(s) as separate objects |
-| Box / Holder | `.step` / `.stl` |
+| Box / Holder / Hook rail | `.step` / `.stl` |
 | T-clip | `.stl`, lying flat for printing |
 | Assembly | `.step` with the part and the inserted T-clip(s), for checking the fit |
 
@@ -69,7 +75,7 @@ X = width, Y = depth (0 = the board, +Y towards the front), Z = up. Units are mm
   by [Line Arc Line (@LineArcLine)](https://www.printables.com/@LineArcLine) and are used unchanged.
   All credit for the clip seat and the T-clip goes to the designer.
   They are licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-  The generated boxes and holders combine the clip seat with new geometry (box, pad, plate, ribs, tab).
+  The generated boxes, holders and hook rails combine the clip seat with new geometry (box, pad, plate, ribs, rail, hooks, tab).
 - OpenCascade via `replicad-opencascadejs` is licensed under LGPL-2.1.
 - IKEA and SKÅDIS are trademarks of Inter IKEA Systems B.V. This project is not affiliated with IKEA.
 
