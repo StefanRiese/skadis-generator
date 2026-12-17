@@ -12,6 +12,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
   against the board, set by the inside diameter. Works for one box, several boxes and the box
   list (diameter and height per box). The front slot follows the curved wall; its top rounding
   is cut with the slot. Shared links use `shape=1` and `diameter`.
+- Box floor can be set to 0: no floor, the box is open at the bottom.
 
 ## [0.8.0] - 2026-12-17
 

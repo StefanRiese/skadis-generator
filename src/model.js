@@ -42,7 +42,8 @@ export const PARAMS = [
   { group: "Options", main: true, key: "slot", label: "Front slot", type: "checkbox", value: 1, min: 0, max: 1, step: 1 },
   { group: "Walls", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
-  { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
+  { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0, max: 10, step: 0.1,
+    hint: "0 = no floor, open at the bottom" },
   { group: "Walls", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5,
     hint: "Round boxes: the two outer back corners" },
   { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
@@ -152,20 +153,23 @@ function roundGeom(P, b) {
   return { cx: (b.x0 + b.x1) / 2, cy: boxOffset(P) + P.back_wall + ri, ri, ro: ri + P.wall };
 }
 
-/** Interior of one box, from the floor up to `top`. */
+// floor thickness 0: the interior starts below the part, so the bottom is open
+const floorZ = (P) => (P.floor > 0 ? P.floor : -1);
+
+/** Interior of one box, from the floor up to `top` (without a floor: through the bottom). */
 function cavity(rc, P, b, top) {
   const t = P.wall, r = P.corner_radius;
   const y0 = boxOffset(P);
   const w = b.x1 - b.x0 - 2 * t;
   if (isRound(P)) {
     const { cx, cy, ri } = roundGeom(P, b);
-    return rc.drawCircle(ri).translate(cx, cy).sketchOnPlane("XY", P.floor).extrude(top - P.floor);
+    return rc.drawCircle(ri).translate(cx, cy).sketchOnPlane("XY", floorZ(P)).extrude(top - floorZ(P));
   }
   return rc
     .drawRoundedRectangle(w, b.depth - P.back_wall - t, Math.max(Math.min(r - t, w / 2 - 0.01), 0.5))
     .translate((b.x0 + b.x1) / 2, y0 + (P.back_wall + b.depth - t) / 2)
-    .sketchOnPlane("XY", P.floor)
-    .extrude(top - P.floor);
+    .sketchOnPlane("XY", floorZ(P))
+    .extrude(top - floorZ(P));
 }
 
 function tryOp(warnings, label, fn, fallback) {
@@ -244,8 +248,10 @@ export function buildBox(rc, P, seat) {
   // --- interiors
   for (const b of boxes) {
     let cav = cavity(rc, P, b, b.height + 1);
-    cav = tryOp(warnings, "floor rounding",
-      () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
+    if (fl > 0) {
+      cav = tryOp(warnings, "floor rounding",
+        () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
+    }
     body = body.cut(cav);
   }
 
