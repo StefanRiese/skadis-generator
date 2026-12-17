@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
 ### Added
 
 - Several boxes side by side, joined into one part: all the same size (number of boxes) or
@@ -31,6 +33,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Thin lines between the settings of a group.
 - Box front slot: kept within the flat part of the front wall, so it no longer cuts into the
   corners when it is wider than the box.
+- README: screenshots of the tool holder, updated box screenshots, no development section.
 
 ## [0.7.1] - 2026-12-16
 
@@ -149,7 +152,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.5.0...v0.6.0
