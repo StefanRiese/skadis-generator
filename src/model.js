@@ -44,6 +44,8 @@ export const PARAMS = [
   { group: "Walls", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0, max: 10, step: 0.1,
     hint: "0 = no floor, open at the bottom" },
+  { group: "Walls", key: "floor_hole", label: "Floor hole Ø", value: 0, min: 0, max: 200, step: 1, when: (P) => P.floor > 0,
+    hint: "Round hole in the center of each floor; 0 = none" },
   { group: "Walls", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5,
     hint: "Round boxes: the two outer back corners" },
   { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
@@ -255,6 +257,17 @@ export function buildBox(rc, P, seat) {
     body = body.cut(cav);
   }
 
+  // --- round hole in the center of each floor, leaving at least a 2 mm rim
+  if (P.floor_hole > 0 && fl > 0) {
+    for (const b of boxes) {
+      const { w, d } = b.inner;
+      const dh = Math.min(P.floor_hole, w - 4, d - 4);
+      if (dh < 1) { warnings.push("floor hole skipped where a box is too small"); continue; }
+      const cx = (b.x0 + b.x1) / 2, cy = y0 + P.back_wall + d / 2;
+      body = body.cut(rc.makeCylinder(dh / 2, fl + 2, [cx, cy, -1], [0, 0, 1]));
+    }
+  }
+
   // --- front slot in every box (U shape, open at the top)
   if (P.slot && P.slot_width > 0 && P.slot_depth > 0) {
     for (const b of boxes) {
@@ -267,10 +280,13 @@ export function buildBox(rc, P, seat) {
       const sw = round
         ? Math.min(P.slot_width, 2 * (0.35 * b.inner.w - Math.abs(off)))
         : Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2);
-      const sd = Math.min(P.slot_depth, h);
+      let sd = Math.min(P.slot_depth, h);
       if (sw < 2) { warnings.push("front slot skipped where a box is too narrow"); continue; }
       const sx = cx - off; // +X is left, seen from the front
       const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
+      // no floor and the slot reaches the bottom: cut straight through, so the
+      // rounded slot bottom leaves no thin pieces of wall standing at the edge
+      if (fl <= 0 && P.slot_depth >= h) sd = h + sr + 1;
       const y2 = yf + 1;
       let y1 = yf - t - 1, yTop = y1, rt = 0;
       if (round) {

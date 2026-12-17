@@ -103,7 +103,7 @@ h1 img { flex: none; }
 .row[hidden], fieldset[hidden] { display: none; }
 .seg { display: flex; gap: 4px; grid-column: 2; }
 .seg.wrap { flex-wrap: wrap; }
-.seg button { flex: 1; padding: 6px 8px; min-width: 36px; }
+.seg button { flex: 1; padding: 6px 4px; min-width: 36px; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
 .list { display: block; }
@@ -137,6 +137,8 @@ fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
   #downloads { box-shadow: none; }
 }
 
-/* thin line between the settings of a group (the first visible one has none) */
-fieldset > .row { margin: 0; padding: 6px 0; }
-fieldset > .row:not([hidden]) ~ .row { border-top: 1px solid var(--line); }
+/* thin line between the groups (the first visible group in a section has none) */
+/* (a floated legend is not drawn into the border, so the line stays above the heading) */
+fieldset:not([hidden]) ~ fieldset:not([hidden]) { border-top: 1px solid var(--line); padding-top: 12px; }
+legend { float: left; width: 100%; }
+legend + * { clear: both; }

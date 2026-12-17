@@ -28,7 +28,11 @@ const CASES = [
   ["round", { shape: 1 }],
   ["round, no slot, 1 clip", { shape: 1, slot: 0, diameter: 40, height: 60 }],
   ["round, 3 boxes, slot shifted", { shape: 1, box_count: 3, diameter: 45, slot_offset_x: 8 }],
+  ["floor hole", { floor_hole: 20 }],
+  ["floor hole, round, 3 boxes, too large", { shape: 1, box_count: 3, floor_hole: 200 }],
   ["no floor", { floor: 0 }],
+  ["no floor, round, slot deeper than the box", { floor: 0, shape: 1, slot_depth: 40 }],
+  ["no floor, 2 boxes, slot deeper than the box", { floor: 0, box_count: 2, slot_depth: 40 }],
   ["no floor, round, 2 boxes, no slot", { floor: 0, shape: 1, box_count: 2, slot: 0 }],
   ["round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50;80:40:25" }],
 ];
