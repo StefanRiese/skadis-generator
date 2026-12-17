@@ -24,6 +24,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Boxes can be as small as 10 mm wide and 10 mm deep (round: 10 mm diameter); before, the
+  minimum was 30 × 15 mm.
 - A clip pad that would end inside a rounded back corner now runs out to the side of the box,
   and that corner stays square. This avoids slivers that made the bottom rounding fail.
 - Thin lines between the setting groups, above each heading, instead of between every setting.
