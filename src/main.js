@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { PARAMS, DEFAULTS } from "./model.js";
-import { HOLDER_PARAMS, HOLDER_DEFAULTS, parseObjects, formatObjects } from "./holder.js";
+import { PARAMS, DEFAULTS, boxSizes } from "./model.js";
+import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
+import { formatDuration } from "./printtime.js";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -37,7 +38,7 @@ function readHash() {
   for (const [k, v] of q) {
     const p = params.find((x) => x.key === k);
     if (!p) continue;
-    if (p.type === "objects") out[k] = v;
+    if (p.type === "list") out[k] = v;
     else if (Number.isFinite(Number(v))) out[k] = Number(v);
   }
   values[kind] = out;
@@ -60,39 +61,49 @@ function kindSwitch() {
   return fs;
 }
 
-// list editor for individually defined objects: name, shaft Ø, head Ø, quantity
-function objectsEditor(p, value, onChange) {
+// editor for a list parameter ("a:b:c;…"), one input per column (p.columns),
+// used for the holder's objects and the individual box sizes
+function listEditor(p, value, onChange) {
   const hooks = {};
+  const cols = p.columns;
+  const item = p.itemLabel ?? "item";
+  const parse = (v) => String(v ?? "").split(";").map((e) => e.split(":")).filter((f) => f.length === cols.length)
+    .map((f) => Object.fromEntries(cols.map((c, k) => [c.f, c.type === "text" ? f[k] : Number(f[k])])));
+  const valid = (o) => cols.every((c) => c.type === "text" || (Number.isFinite(o[c.f]) && o[c.f] >= (c.min ?? 0)));
+  const format = (list) => list.filter(valid)
+    .map((o) => cols.map((c) => (c.type === "text" ? String(o[c.f]).replace(/[:;]/g, " ") : o[c.f])).join(":")).join(";");
+  const template = cols.map((c) => (c.type === "text" ? "minmax(0, 1.6fr)" : "minmax(0, 1fr)")).join(" ") + " 30px";
   const row = document.createElement("div");
-  row.className = "row objects";
-  let list = parseObjects(value);
+  row.className = "row list";
+  let list = parse(value);
   const render = () => {
-    row.innerHTML = `<div class="obj-head"><span>Name</span><span>Shaft Ø</span><span>Head Ø</span><span>Qty</span><span></span></div>
-      ${list.map((o, i) => `<div class="obj" data-i="${i}">
-        <input type="text" data-f="name" value="${esc(o.name)}" aria-label="Object ${i + 1} name" />
-        <input type="number" data-f="d" min="1" max="60" step="0.5" value="${o.d}" aria-label="Object ${i + 1} shaft diameter" />
-        <input type="number" data-f="D" min="2" max="120" step="0.5" value="${o.D}" aria-label="Object ${i + 1} head diameter" />
-        <input type="number" data-f="n" min="0" max="50" step="1" value="${o.n}" aria-label="Object ${i + 1} quantity" />
-        <button type="button" class="del" aria-label="Remove object ${i + 1}">×</button></div>`).join("")}
-      <button type="button" class="add">Add object</button>`;
+    row.innerHTML = `<div class="obj-head" style="grid-template-columns:${template}">${cols.map((c) => `<span>${c.label}</span>`).join("")}<span></span></div>
+      ${list.map((o, i) => `<div class="obj" data-i="${i}" style="grid-template-columns:${template}">
+        ${cols.map((c) => c.type === "text"
+          ? `<input type="text" data-f="${c.f}" value="${esc(o[c.f])}" aria-label="${item} ${i + 1} ${c.label}" />`
+          : `<input type="number" data-f="${c.f}" min="${c.min}" max="${c.max}" step="${c.step}" value="${o[c.f]}" aria-label="${item} ${i + 1} ${c.label}" />`).join("")}
+        <button type="button" class="del" aria-label="Remove ${item} ${i + 1}">×</button></div>`).join("")}
+      <button type="button" class="add">Add ${item}</button>${p.hint ? `<div class="hint">${p.hint}</div>` : ""}`;
     row.querySelectorAll(".obj").forEach((el) => {
       const i = Number(el.dataset.i);
       el.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", () => {
-        const f = inp.dataset.f;
-        list[i][f] = f === "name" ? inp.value : Number(inp.value);
+        const c = cols.find((x) => x.f === inp.dataset.f);
+        list[i][c.f] = c.type === "text" ? inp.value : Number(inp.value);
         onChange();
       }));
       el.querySelector(".del").addEventListener("click", () => { list.splice(i, 1); render(); onChange(); });
     });
     row.querySelector(".add").addEventListener("click", () => {
-      list.push({ name: `Object ${list.length + 1}`, d: 5, D: 25, n: 1 });
+      const o = { ...p.newItem };
+      for (const c of cols) if (c.type === "text") o[c.f] = `${o[c.f] ?? item} ${list.length + 1}`;
+      list.push(o);
       render();
       onChange();
     });
     hooks.after?.();
   };
   render();
-  return { row, hooks, get: () => formatObjects(list.filter((o) => o.d > 0 && o.D > 0 && o.n >= 0)), set: (v) => { list = parseObjects(v); render(); } };
+  return { row, hooks, get: () => format(list), set: (v) => { list = parse(v); render(); } };
 }
 
 // one toggle per clip seat position: printed or left out (bit set in clip_skip)
@@ -104,7 +115,7 @@ function seatsEditor(p, value, onChange) {
   const render = (n) => {
     row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
       `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
-      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out; the back wall stays closed there</div>`;
+      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${kind === "holder" ? "; the back wall stays closed there" : ""}</div>`;
     row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       skip ^= 1 << Number(b.dataset.i);
       render(n);
@@ -134,8 +145,8 @@ function buildForm(vals) {
     }
     const id = `p-${p.key}`;
     const hint = p.hint ? `<div class="hint">${p.hint}</div>` : "";
-    if (p.type === "objects") {
-      const ed = objectsEditor(p, vals[p.key], changed);
+    if (p.type === "list") {
+      const ed = listEditor(p, vals[p.key], changed);
       inputs[p.key] = { ...ed, p };
       fs.appendChild(ed.row);
       continue;
@@ -206,7 +217,7 @@ function addRevert(key, entry) {
   btn.className = "revert";
   btn.innerHTML = REVERT_ICON;
   btn.setAttribute("aria-label", `Reset ${entry.p.label} to default`);
-  btn.title = entry.p.type === "objects" || entry.p.type === "seats" || entry.p.type === "choice"
+  btn.title = entry.p.type === "list" || entry.p.type === "seats" || entry.p.type === "choice"
     ? "Reset to default" : `Reset to default (${def})`;
   btn.addEventListener("click", () => {
     entry.set(def);
@@ -214,8 +225,8 @@ function addRevert(key, entry) {
     changed();
   });
   entry.revert = btn;
-  // objects: in the header row; others: last cell of the row
-  const place = () => (entry.p.type === "objects" ? entry.row.querySelector(".obj-head span:last-child") : entry.row).appendChild(btn);
+  // lists: in the header row; others: last cell of the row
+  const place = () => (entry.p.type === "list" ? entry.row.querySelector(".obj-head span:last-child") : entry.row).appendChild(btn);
   if (entry.hooks) entry.hooks.after = place;
   place();
 }
@@ -239,7 +250,9 @@ function syncVisible() {
     fs.hidden = ![...fs.querySelectorAll(":scope > .row")].some((r) => !r.hidden);
   }
   // seat positions follow from the layout, which the worker computes
-  if (inputs.clip_skip) inputs.clip_skip.render(lastLayout?.seats ?? Math.max(P.clip_count, 1));
+  if (inputs.clip_skip) {
+    inputs.clip_skip.render(kind === "box" ? Math.max(P.clip_count, 1) : lastLayout?.seats ?? Math.max(P.clip_count, 1));
+  }
 }
 
 function currentParams() {
@@ -381,9 +394,18 @@ async function run() {
 
 function showStats(r) {
   const [w, d, h] = r.size;
-  const extra = r.objects != null ? ` · ${r.objects} objects · ${r.tclips.length} clip seat${r.tclips.length === 1 ? "" : "s"}` : "";
+  const seats = `${r.tclips.length} clip seat${r.tclips.length === 1 ? "" : "s"}`;
+  const nBoxes = kind === "box" ? boxSizes(currentParams()).length : 1;
+  const extra = r.objects != null ? ` · ${r.objects} objects · ${seats}`
+    : nBoxes > 1 ? ` · ${nBoxes} boxes · ${seats}` : "";
   document.getElementById("stats").textContent =
     `Overall ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} mm${extra} · ${(r.volume / 1000).toFixed(1)} cm³ material`;
+  // each value on one line: no break inside "~1 h 25 min at 0.2 mm"
+  const nb = (t) => t.replace(/ /g, "\u00a0");
+  document.getElementById("printtime").textContent =
+    `Print time, Prusa MK3S (rough estimate, without heat-up): ` +
+    r.print.map((p) => nb(`~${formatDuration(p.seconds)} at ${p.layer} mm`)).join(" · ") +
+    ` · ${nb(`~${Math.round(r.print[0].grams)} g PLA`)}`;
 }
 
 // export buttons name the part being made
@@ -417,7 +439,9 @@ for (const b of exportButtons) {
       a.href = URL.createObjectURL(blob);
       a.download = kind === "holder"
         ? NAMES[what].replace("skadis_box", "skadis_holder").replace("skadis_", `skadis_${holderSize()}_`)
-        : NAMES[what].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
+        : boxSizes(P).length > 1 || !P.box_same
+          ? NAMES[what].replace("skadis_box", "skadis_boxes").replace("skadis_", `skadis_${boxSizes(P).length}x_`)
+          : NAMES[what].replace("skadis_", `skadis_${P.width}x${P.depth}x${P.height}_`);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } catch (e) {

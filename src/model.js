@@ -9,11 +9,27 @@ export const CLIP_R = 14.142135623731; // outer radius of the clip seat
 export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
 
+const sameSize = (P) => !!P.box_same;
+
 export const PARAMS = [
-  { group: "Size", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1 },
-  { group: "Size", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1 },
-  { group: "Size", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1,
+  { group: "Size", main: true, key: "box_count", label: "Boxes", value: 1, min: 1, max: 10, step: 1, when: sameSize,
+    hint: "Boxes side by side, joined into one part" },
+  { group: "Size", main: true, key: "box_same", label: "Sizes", type: "choice", value: 1,
+    options: [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }],
+    when: (P) => P.box_count > 1 || !P.box_same },
+  { group: "Size", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1, when: sameSize },
+  { group: "Size", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1, when: sameSize },
+  { group: "Size", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1, when: sameSize,
     hint: "Inside dimensions of the open space" },
+  { group: "Size", main: true, key: "boxes", label: "Box list", type: "list", when: (P) => !sameSize(P),
+    value: "60:40:30;30:40:30",
+    columns: [
+      { f: "w", label: "Width", min: 10, max: 300, step: 1 },
+      { f: "d", label: "Depth", min: 15, max: 300, step: 1 },
+      { f: "h", label: "Height", min: 8, max: 300, step: 1 },
+    ],
+    newItem: { w: 40, d: 40, h: 30 }, itemLabel: "box",
+    hint: "Inside dimensions, from left to right seen from the front" },
   { group: "Box", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Box", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Box", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
@@ -25,9 +41,10 @@ export const PARAMS = [
   { group: "Front slot", key: "slot_offset_x", label: "Offset X", value: 0, min: -150, max: 150, step: 1 },
   { group: "Front slot", key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },
   { group: "Front slot", key: "slot_top_radius", label: "Top rounding", value: 3, min: 0, max: 10, step: 0.5 },
-  { group: "Clip", key: "clip_count", label: "Clip seats", value: 1, min: 1, max: 6, step: 1 },
+  { group: "Clip", key: "clip_count", label: "Seat positions", value: 1, min: 1, max: 12, step: 1 },
   { group: "Clip", key: "clip_spacing", label: "Spacing", value: 40, min: 40, max: 200, step: 40,
     hint: "Skadis hole pitch is 40 mm" },
+  { group: "Clip", key: "clip_skip", label: "Printed seats", type: "seats", value: 0, min: 0, max: 4095, step: 1 },
   { group: "Clip", key: "clip_height", label: "Height above rim", value: 15, min: 14.7, max: 60, step: 0.5,
     hint: "Seat center; min = seat radius + clearance" },
   { group: "Clip", key: "pad_fillet", label: "Pad corner rounding", value: 3, min: 0, max: 7, step: 0.5 },
@@ -36,15 +53,20 @@ export const PARAMS = [
 
 export const DEFAULTS = Object.fromEntries(PARAMS.map((p) => [p.key, p.value]));
 
-/**
- * The size parameters are the inside (open) dimensions. The geometry below
- * works with the outer box size, so convert once at each entry point.
- */
-export function toOuter(P) {
-  return { ...P,
-    width: P.width + 2 * P.wall,
-    depth: P.depth + P.back_wall + P.wall,
-    height: P.height + P.floor };
+/** "w:d:h;…" → [{ w, d, h }] (invalid entries are dropped). */
+export function parseBoxes(s) {
+  return String(s ?? "").split(";").map((e) => e.split(":").map(Number))
+    .filter((f) => f.length === 3 && f.every((v) => v > 0)).map(([w, d, h]) => ({ w, d, h }));
+}
+
+/** Inside sizes of all boxes, in order from left to right seen from the front. */
+export function boxSizes(P) {
+  if (P.box_same ?? 1) {
+    const n = Math.max(1, Math.round(P.box_count ?? 1));
+    return Array.from({ length: n }, () => ({ w: P.width, d: P.depth, h: P.height }));
+  }
+  const list = parseBoxes(P.boxes);
+  return list.length ? list : [{ w: P.width, d: P.depth, h: P.height }];
 }
 
 export function boxOffset(P) {
@@ -53,10 +75,44 @@ export function boxOffset(P) {
   return Math.max(TCLIP_FRONT + P.clearance - P.back_wall, 0);
 }
 
-export function clipPositions(P) {
+/**
+ * Outer extent of every box in the row, centered on x = 0. Neighbours share
+ * one wall. Seen from the front +X is on the left, so the first box gets the
+ * largest X. Each box: { x0, x1, depth, height, inner } (outer sizes).
+ */
+export function boxRow(P) {
+  const t = P.wall;
+  const sizes = boxSizes(P);
+  const width = sizes.reduce((a, b) => a + b.w, 0) + (sizes.length + 1) * t;
+  let x = width / 2;
+  const boxes = sizes.map((b) => {
+    const box = { x0: x - b.w - 2 * t, x1: x, depth: b.d + P.back_wall + t, height: b.h + P.floor, inner: b };
+    x -= b.w + t;
+    return box;
+  });
+  return { boxes, width };
+}
+
+/**
+ * Every clip seat position: { x, z, printed }. Numbered from left to right
+ * seen from the front (+X is left); each seat sits above the tallest box
+ * under it. A position whose bit is set in clip_skip gets no seat.
+ */
+export function seatPositions(P) {
   const n = Math.max(Math.round(P.clip_count), 0);
-  const zc = P.height + Math.max(P.clip_height, CLIP_R + P.clearance);
-  return Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * P.clip_spacing, 0, zc]);
+  const { boxes } = boxRow(P);
+  const lift = Math.max(P.clip_height, CLIP_R + P.clearance);
+  const top = Math.max(...boxes.map((b) => b.height));
+  return Array.from({ length: n }, (_, i) => {
+    const x = ((n - 1) / 2 - i) * P.clip_spacing;
+    const under = boxes.filter((b) => x + CLIP_R > b.x0 && x - CLIP_R < b.x1).map((b) => b.height);
+    return { x, z: (under.length ? Math.max(...under) : top) + lift, printed: !(((P.clip_skip ?? 0) >> i) & 1) };
+  });
+}
+
+/** Centers [x, 0, z] of the clip seats that get printed. */
+export function clipPositions(P) {
+  return seatPositions(P).filter((s) => s.printed).map((s) => [s.x, 0, s.z]);
 }
 
 /** Turn an imported clip part (seat or T-clip) into box orientation. */
@@ -64,14 +120,16 @@ export function orient(part) {
   return part.clone().rotate(180, [0, 0, 0], [0, 0, 1]);
 }
 
-function cavity(rc, P, top) {
-  const { width: w, depth: d, wall: t, floor: fl, corner_radius: r, back_wall: bw } = P;
+/** Interior of one box, from the floor up to `top`. */
+function cavity(rc, P, b, top) {
+  const t = P.wall, r = P.corner_radius;
   const y0 = boxOffset(P);
+  const w = b.x1 - b.x0 - 2 * t;
   return rc
-    .drawRoundedRectangle(w - 2 * t, d - bw - t, Math.max(Math.min(r - t, (w - 2 * t) / 2 - 0.01), 0.5))
-    .translate(0, y0 + (bw + d - t) / 2)
-    .sketchOnPlane("XY", fl)
-    .extrude(top - fl);
+    .drawRoundedRectangle(w, b.depth - P.back_wall - t, Math.max(Math.min(r - t, w / 2 - 0.01), 0.5))
+    .translate((b.x0 + b.x1) / 2, y0 + (P.back_wall + b.depth - t) / 2)
+    .sketchOnPlane("XY", P.floor)
+    .extrude(top - P.floor);
 }
 
 function tryOp(warnings, label, fn, fallback) {
@@ -84,77 +142,103 @@ function tryOp(warnings, label, fn, fallback) {
 }
 
 /**
- * Build the box. `seat` and `tclip` are the imported STEP shapes (original
- * frame). `params` uses inside dimensions. Returns { box, shell, tclips, warnings }.
+ * Build the box (one or more boxes side by side, joined into one part).
+ * `seat` is the imported clip seat STEP shape (original frame). `P` uses
+ * inside dimensions. Returns { box, shell, warnings }.
  */
-export function buildBox(rc, params, seat) {
-  const P = toOuter(params);
+export function buildBox(rc, P, seat) {
   const warnings = [];
-  const { width: w, depth: d, height: h, wall: t, floor: fl, corner_radius: r } = P;
+  const { wall: t, floor: fl, corner_radius: r } = P;
   const y0 = boxOffset(P);
+  const { boxes } = boxRow(P);
   const clips = clipPositions(P);
+  if (!clips.length) warnings.push("no clip seat is printed");
 
-  // --- outer footprint: box + pad behind each clip seat (same width as the
-  // seat) + concave rounding between them. Joined in 2D, so the bottom edge
-  // gets one continuous fillet.
-  let outline = rc.drawRoundedRectangle(w, d, Math.min(r, w / 2 - 0.01, d / 2 - 0.01)).translate(0, y0 + d / 2);
-  if (y0 > 0) {
-    for (const [x] of clips) {
-      outline = outline.fuse(rc.drawRectangle(2 * CLIP_R, y0 + 1).translate(x, (y0 + 1) / 2));
+  // --- one outer footprint per box: rounded where the corner is exposed
+  // (no neighbour, or the neighbour is shallower or lower), the pad behind
+  // each clip seat that overlaps the box, and the concave pad rounding.
+  let body = null;
+  boxes.forEach((b, i) => {
+    const left = boxes[i - 1], right = boxes[i + 1]; // left = larger X
+    const w = b.x1 - b.x0, d = b.depth;
+    const open = (n, front) => !n || n.height < b.height || (front && n.depth < d);
+    const corners = [];
+    if (open(left, true)) corners.push([b.x1, y0 + d]);
+    if (open(right, true)) corners.push([b.x0, y0 + d]);
+    if (open(left, false)) corners.push([b.x1, y0]);
+    if (open(right, false)) corners.push([b.x0, y0]);
+    const rr = Math.min(r, w / 2 - 0.01, d / 2 - 0.01);
+    let outline = rc.drawRectangle(w, d).translate((b.x0 + b.x1) / 2, y0 + d / 2);
+    if (corners.length) {
+      outline = tryOp(warnings, "corner radius", () => outline.fillet(rr, (c) => c.inList(corners)), outline);
     }
-    const rf = Math.min(P.pad_fillet, y0 - 0.01);
-    if (rf > 0) {
-      const corners = clips.flatMap(([x]) => [[x - CLIP_R, y0], [x + CLIP_R, y0]]);
-      outline = tryOp(warnings, "pad corner rounding",
-        () => outline.fillet(rf, (c) => c.inList(corners)),
-        outline);
+    if (y0 > 0) {
+      const mine = clips.filter(([x]) => x + CLIP_R > b.x0 && x - CLIP_R < b.x1);
+      for (const [x] of mine) {
+        outline = outline.fuse(rc.drawRectangle(2 * CLIP_R, y0 + 1).translate(x, (y0 + 1) / 2));
+      }
+      const rf = Math.min(P.pad_fillet, y0 - 0.01);
+      const inner = mine.flatMap(([x]) => [[x - CLIP_R, y0], [x + CLIP_R, y0]])
+        .filter(([x]) => x > b.x0 + 0.01 && x < b.x1 - 0.01);
+      if (rf > 0 && inner.length) {
+        outline = tryOp(warnings, "pad corner rounding", () => outline.fillet(rf, (c) => c.inList(inner)), outline);
+      }
     }
-  }
-  let body = outline.sketchOnPlane("XY").extrude(h);
+    const solid = outline.sketchOnPlane("XY").extrude(b.height);
+    body = body ? body.fuse(solid) : solid;
+  });
   if (P.bottom_fillet > 0) {
     body = tryOp(warnings, "bottom rounding",
       () => body.fillet(P.bottom_fillet, (e) => e.inPlane("XY", 0)), body);
   }
 
-  // --- interior
-  let cav = cavity(rc, P, h + 1);
-  cav = tryOp(warnings, "floor rounding",
-    () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
-  body = body.cut(cav);
+  // --- interiors
+  for (const b of boxes) {
+    let cav = cavity(rc, P, b, b.height + 1);
+    cav = tryOp(warnings, "floor rounding",
+      () => cav.fillet(Math.min(1, Math.max(r - t, 0.5)), (e) => e.inPlane("XY", fl)), cav);
+    body = body.cut(cav);
+  }
 
-  // --- front slot (U shape, open at the top)
-  const sw = P.slot_width, sd = P.slot_depth;
-  if (P.slot && sw > 0 && sd > 0) {
-    const sx = P.slot_offset_x, yf = y0 + d;
-    const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
-    const y1 = yf - t - 1, y2 = yf + 1;
-    let slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])
-      .fuse(rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]))
-      .fuse(rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]))
-      .fuse(rc.makeCylinder(sr, y2 - y1, [sx + sw / 2 - sr, y1, h - sd + sr], [0, 1, 0]));
-    body = body.cut(slot);
-    if (P.slot_top_radius > 0) {
-      body = tryOp(warnings, "slot top rounding",
-        () => body.fillet(P.slot_top_radius, (e) =>
-          e.inDirection("Y").inBox([sx - sw / 2 - 0.1, yf - t - 0.1, h - 0.1], [sx + sw / 2 + 0.1, yf + 0.1, h + 0.1])),
-        body);
+  // --- front slot in every box (U shape, open at the top)
+  if (P.slot && P.slot_width > 0 && P.slot_depth > 0) {
+    for (const b of boxes) {
+      const h = b.height, yf = y0 + b.depth;
+      // keep the slot within the flat part of the front wall
+      const sw = Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2), sd = Math.min(P.slot_depth, h);
+      if (sw < 2) { warnings.push("front slot skipped where a box is too narrow"); continue; }
+      const sx = (b.x0 + b.x1) / 2 + P.slot_offset_x;
+      const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
+      const y1 = yf - t - 1, y2 = yf + 1;
+      const slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])
+        .fuse(rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]))
+        .fuse(rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]))
+        .fuse(rc.makeCylinder(sr, y2 - y1, [sx + sw / 2 - sr, y1, h - sd + sr], [0, 1, 0]));
+      body = body.cut(slot);
+      if (P.slot_top_radius > 0) {
+        body = tryOp(warnings, "slot top rounding",
+          () => body.fillet(P.slot_top_radius, (e) =>
+            e.inDirection("Y").inBox([sx - sw / 2 - 0.1, yf - t - 0.1, h - 0.1], [sx + sw / 2 + 0.1, yf + 0.1, h + 0.1])),
+          body);
+      }
     }
   }
 
   const shell = body.clone();
 
   // --- clip seats on a tab above the pad
+  const lift = Math.max(P.clip_height, CLIP_R + P.clearance);
   for (const [x, , zc] of clips) {
-    const tab = rc.makeBox([x - CLIP_R, 0, h - 1], [x + CLIP_R, CLIP_T, zc])
+    const tab = rc.makeBox([x - CLIP_R, 0, zc - lift - 1], [x + CLIP_R, CLIP_T, zc])
       .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [x, -1, zc], [0, 1, 0]));
     body = body.fuse(tab).fuse(orient(seat).translate(x, 0, zc));
   }
-  return { box: body, shell, warnings };
+  return { box: body, shell, warnings: [...new Set(warnings)] };
 }
 
 /** T-clips placed in their seats, turned 90° into the locked (horizontal) position. */
-export function placedTclips(params, tclip) {
-  return clipPositions(toOuter(params)).map(([x, y, z]) => orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
+export function placedTclips(P, tclip) {
+  return clipPositions(P).map(([x, y, z]) => orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
 }
 
 /** T-clip lying on its broad side, min corner at (x0, y0, 0). */
@@ -164,10 +248,10 @@ export function tclipPrintPose(tclip, x0, y0 = 0) {
   return c.translate(x0 - xmin, y0 - ymin, -zmin);
 }
 
-/** Minimum gaps of seat + T-clip (inserted and locked) to the box and the space above the interior. */
-export function clearanceReport(rc, params, shell, seat, tclip) {
-  const P = toOuter(params);
-  const up = cavity(rc, P, P.height + 100);
+/** Minimum gaps of seat + T-clip (inserted and locked) to the box and the space above the interiors. */
+export function clearanceReport(rc, P, shell, seat, tclip) {
+  const { boxes } = boxRow(P);
+  const up = boxes.map((b) => cavity(rc, P, b, b.height + 100)).reduce((a, c) => a.fuse(c));
   const rows = [];
   clipPositions(P).forEach(([x, y, z], i) => {
     for (const [pose, ang] of [["inserted", 0], ["locked", 90]]) {

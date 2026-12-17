@@ -7,6 +7,7 @@ import tclipUrl from "../parts/t-clip.step?url";
 import { buildBox, placedTclips, tclipPrintPose, orient } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
 import { build3MF } from "./threemf.js";
+import { estimatePrint } from "./printtime.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
 const FINE = { tolerance: 0.01, angularTolerance: 0.1 }; // downloads
@@ -42,6 +43,10 @@ async function build(kind, P) {
   }
   last = { kind, P, box, tclips };
   const [[x0, y0, z0], [x1, y1, z1]] = box.boundingBox.bounds;
+  const volume = rc.measureVolume(box);
+  // the print plate: the part as modeled plus the T-clips lying flat
+  const clip = { volume: rc.measureVolume(tclip), area: rc.measureArea(tclip) };
+  const print = estimatePrint([{ volume, area: rc.measureArea(box) }, ...tclips.map(() => clip)], z1 - z0);
   return {
     box: meshOf(box),
     tclips: tclips.map((c) => meshOf(c)),
@@ -49,7 +54,8 @@ async function build(kind, P) {
     objects,
     layout,
     size: [x1 - x0, y1 - y0, z1 - z0],
-    volume: rc.measureVolume(box),
+    volume,
+    print,
     ms: performance.now() - t0,
   };
 }

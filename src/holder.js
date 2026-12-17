@@ -20,8 +20,15 @@ export const HOLDER_PARAMS = [
     hint: "Part that goes through the plate" },
   { group: "Object", main: true, key: "head", label: "Head Ø", value: 28, min: 2, max: 120, step: 0.5, when: isSame,
     hint: "Thick end above the plate; sets the spacing" },
-  { group: "Object", main: true, key: "objects", label: "Object list", type: "objects", when: (P) => !isSame(P),
-    value: "PH2:6:30:2;Flat 3:3:22:3;Torx:4:26:3;Awl:5:34:1" },
+  { group: "Object", main: true, key: "objects", label: "Object list", type: "list", when: (P) => !isSame(P),
+    value: "PH2:6:30:2;Flat 3:3:22:3;Torx:4:26:3;Awl:5:34:1", itemLabel: "object",
+    columns: [
+      { f: "name", label: "Name", type: "text" },
+      { f: "d", label: "Shaft Ø", min: 1, max: 60, step: 0.5 },
+      { f: "D", label: "Head Ø", min: 2, max: 120, step: 0.5 },
+      { f: "n", label: "Qty", min: 0, max: 50, step: 1 },
+    ],
+    newItem: { name: "Object", d: 5, D: 25, n: 1 } },
   { group: "Grid", main: true, key: "cols", label: "Columns (X)", value: 4, min: 1, max: 20, step: 1, when: isGrid },
   { group: "Grid", main: true, key: "rows", label: "Rows (Y)", value: 2, min: 1, max: 10, step: 1,
     when: (P) => isGrid(P) && isSame(P) },
@@ -58,10 +65,6 @@ export function parseObjects(s) {
   return String(s ?? "").split(";").map((e) => e.split(":")).filter((f) => f.length === 4).map(([name, d, D, n]) => ({
     name: name.trim(), d: Number(d), D: Number(D), n: Math.round(Number(n)),
   })).filter((o) => o.d > 0 && o.D > 0 && o.n >= 0 && o.n <= 100);
-}
-
-export function formatObjects(list) {
-  return list.map((o) => `${String(o.name).replace(/[:;]/g, " ")}:${o.d}:${o.D}:${o.n}`).join(";");
 }
 
 /** One entry per object to hold: { d, D, label }. */

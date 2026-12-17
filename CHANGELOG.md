@@ -6,6 +6,25 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Several boxes side by side, joined into one part: all the same size (number of boxes) or
+  individual (a list of width, depth and height per box, from left to right). Neighbouring
+  boxes share a wall; every box gets the front slot; each clip seat sits above the tallest
+  box under it. Shared links use `box_count`, or `box_same=0` with `boxes`.
+- Box: choose which clip seat positions get printed, as for the tool holder (`clip_skip`).
+  The clip setting is now called "Seat positions" and goes up to 12.
+- The download section stays at the bottom of the settings panel while the settings scroll.
+- Rough print time for a Prusa MK3S at 0.2 mm and 0.3 mm layer height, and the filament
+  weight, for the print plate (part and T-clips). It is estimated from volume, surface and
+  height, not sliced, so expect the real time to differ.
+
+### Changed
+
+- Box clip seats are numbered from left to right seen from the front.
+- Box front slot: kept within the flat part of the front wall, so it no longer cuts into the
+  corners when it is wider than the box.
+
 ## [0.7.1] - 2026-12-16
 
 ### Fixed

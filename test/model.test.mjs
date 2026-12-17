@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { DEFAULTS, buildBox, clearanceReport } from "../src/model.js";
+import { DEFAULTS, buildBox, clearanceReport, boxSizes } from "../src/model.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
@@ -16,7 +16,16 @@ const seat = await load("clip-seat.step");
 const tclip = await load("t-clip.step");
 
 let failed = false;
-for (const [name, over] of [["default", {}], ["wide, 2 clips", { width: 100, height: 40, slot_width: 50, slot_depth: 20, clip_count: 2 }], ["no front slot", { slot: 0 }]]) {
+const CASES = [
+  ["default", {}],
+  ["wide, 2 clips", { width: 100, height: 40, slot_width: 50, slot_depth: 20, clip_count: 2 }],
+  ["no front slot", { slot: 0 }],
+  ["3 boxes, same size, 2 clips", { box_count: 3, width: 40, clip_count: 2 }],
+  ["individual boxes", { box_same: 0, boxes: "60:40:30;30:60:50;45:30:20", clip_count: 3, clip_spacing: 40 }],
+  ["individual, clip over a step", { box_same: 0, boxes: "30:40:20;30:40:45", clip_count: 1 }],
+  ["4 boxes, 3 seats, middle left out", { box_count: 4, width: 35, clip_count: 3, clip_skip: 2 }],
+];
+for (const [name, over] of CASES) {
   const P = { ...DEFAULTS, ...over };
   const t0 = Date.now();
   const { box, shell, warnings } = buildBox(rc, P, seat);
@@ -25,11 +34,14 @@ for (const [name, over] of [["default", {}], ["wide, 2 clips", { width: 100, hei
   console.log(`\n${name}: ${Date.now() - t0} ms, solids=${box.solids?.length ?? "?"}, volume=${vol.toFixed(0)} mm³, ` +
     `size ${(x1 - x0).toFixed(1)} x ${(y1 - y0).toFixed(1)} x ${(z1 - z0).toFixed(1)} mm`);
   if (warnings.length) console.log("  warnings:", warnings.join(", "));
-  // size parameters are inside dimensions: outer width = inside + both walls
-  if (Math.abs((x1 - x0) - (P.width + 2 * P.wall)) > 0.01) {
-    console.log(`  outer width ${(x1 - x0).toFixed(2)} != inside ${P.width} + 2 × wall ${P.wall}`);
+  // size parameters are inside dimensions: outer width = inside widths + one wall more than boxes
+  const sizes = boxSizes(P);
+  const expect = sizes.reduce((a, b) => a + b.w, 0) + (sizes.length + 1) * P.wall;
+  if (Math.abs((x1 - x0) - expect) > 0.01) {
+    console.log(`  outer width ${(x1 - x0).toFixed(2)} != ${expect.toFixed(2)} (inside widths + walls)`);
     failed = true;
   }
+  if (box.solids.length !== 1) { console.log(`  ${box.solids.length} solids instead of 1`); failed = true; }
   for (const r of clearanceReport(rc, P, shell, seat, tclip)) {
     console.log(`  ${r.part.padEnd(20)} gap to box ${r.box.toFixed(2)} mm, to interior/space above ${r.space.toFixed(2)} mm`);
     if (r.space < P.clearance - 0.01) failed = true;

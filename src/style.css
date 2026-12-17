@@ -32,7 +32,7 @@ body { display: flex; }
   overflow-y: auto;
   background: var(--panel);
   border-right: 1px solid var(--line);
-  padding: 20px 20px 12px;
+  padding: 20px 20px 0;
 }
 h1 { font-size: 1.25rem; margin: 0 0 4px; }
 h2 { font-size: 0.95rem; margin: 20px 0 8px; }
@@ -61,8 +61,9 @@ button.primary { width: 100%; background: var(--accent); border-color: var(--acc
 .actions button { flex: 1; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 
-#stats { font-size: 0.8rem; color: var(--muted); margin: 12px 0 0; }
-footer { font-size: 0.75rem; color: var(--muted); margin-top: 16px; }
+#stats, #printtime { font-size: 0.8rem; color: var(--muted); margin: 12px 0 0; }
+#printtime { margin-top: 4px; }
+footer { font-size: 0.75rem; color: var(--muted); margin-top: 16px; padding-bottom: 12px; }
 footer a { color: inherit; }
 
 #viewer { position: relative; flex: 1; min-width: 0; height: 100%; }
@@ -105,8 +106,8 @@ h1 img { flex: none; }
 .seg button { flex: 1; padding: 6px 8px; min-width: 36px; }
 .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
-.objects { display: block; }
-.obj-head, .obj { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px 48px 30px; gap: 4px; align-items: center; }
+.list { display: block; }
+.obj-head, .obj { display: grid; gap: 4px; align-items: center; }
 .obj-head { font-size: 0.75rem; color: var(--muted); }
 .obj { margin: 3px 0; }
 .obj input {
@@ -114,7 +115,7 @@ fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
   border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text);
 }
 .obj .del { padding: 3px 0; }
-.objects .add { width: 100%; margin-top: 4px; border-style: dashed; }
+.list .add { width: 100%; margin-top: 4px; border-style: dashed; }
 .row.choice, .row.seats { grid-template-columns: 90px minmax(0, 1fr) 22px; }
 
 .revert {
@@ -125,3 +126,14 @@ fieldset > .seg button { padding: 8px 10px; font-weight: 600; }
 .revert:focus-visible { outline: 2px solid var(--accent); }
 .revert.off { visibility: hidden; }
 .obj-head span:last-child { display: flex; justify-content: center; }
+
+/* downloads stay at the bottom of the panel while the settings scroll */
+#downloads {
+  position: sticky; bottom: 0; z-index: 1; margin: 16px -20px 0; padding: 2px 20px 12px;
+  background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -8px 12px -10px rgba(0, 0, 0, 0.25);
+}
+#downloads h2 { margin-top: 10px; }
+#downloads #stats { margin-top: 10px; }
+@media (max-width: 800px) {
+  #downloads { position: static; margin: 16px 0 0; padding: 0; border-top: none; box-shadow: none; }
+}

@@ -33,7 +33,8 @@ Nothing is uploaded.
 ## What you can make
 
 **Box** – an open box that hangs in front of the board. You set the inside size; an optional
-U-slot in the front makes it easy to reach in.
+U-slot in the front makes it easy to reach in. Several boxes can sit side by side as one part,
+all the same size or each with its own width, depth and height.
 
 **Tool holder** – a plate with holes for screwdrivers, awls, files and similar tools: the shaft
 goes through a hole, the thick end rests on top. Define each tool by two diameters (shaft and
@@ -42,7 +43,9 @@ narrow as possible on the wall. The back is closed and ribs at both ends keep th
 pods (pockets in a thicker plate) can hold the thick ends.
 
 Both hang on one or more T-clips on the 40 mm SKÅDIS pitch, and both stay clear of the clips.
-The main settings are shown first; everything else is under **More settings**. The page URL
+You choose which seat positions get printed.
+Below the downloads, the page shows a rough print time for a Prusa MK3S (0.2 and 0.3 mm layers)
+and the filament weight. The main settings are shown first; everything else is under **More settings**. The page URL
 holds what you changed, so you can share a design as a link.
 
 ## Downloads
