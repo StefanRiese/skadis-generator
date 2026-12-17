@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
 ### Added
 
 - Hook rail, a third object type next to Box and Tool holder: a rail with a row of hooks for
@@ -14,9 +16,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   (`edge_fillet`, default 1 mm). All hooks the same (number, length, tip height) or a
   hook list with its own length and tip height per hook; spacing, hook width, arm and tip
   thickness, rail height, corner radius, edge margin (outer hooks to the rail ends) and width
-  can be set. The rail is as thick as the clip seats (5.4 mm), flush with their front. The arms sit flush with
-  the bottom of the rail, so it prints as it hangs. Same clip seats and T-clips as the others,
-  four presets, shared links use `kind=hooks`.
+  can be set. The rail is as thick as the clip seats (5.4 mm), flush with their front. The arms
+  sit flush with the bottom of the rail, so it prints as it hangs. Same clip seats and T-clips
+  as the others, four presets, shared links use `kind=hooks`.
 - Round boxes (Shape: Rectangular / Round): a round front with a flat back half that sits
   against the board, set by the inside diameter. Works for one box, several boxes and the box
   list (diameter and height per box). The front slot follows the curved wall; its top rounding
@@ -25,9 +27,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   reaches the bottom then cuts straight through it.
 - Box floor hole: a round hole in the center of each floor (`floor_hole`, 0 = none), kept at
   least 2 mm inside the walls.
-
-- Presets: "Start from a preset…" below Box / Tool holder sets up a ready-made design
-  (for example a pen cup, a row of bit boxes or a mixed screwdriver set) to adjust from there.
+- Presets: "Start from a preset…" below the object types sets up a ready-made design
+  (for example a pen cup, a row of bit boxes, a mixed screwdriver set or key hooks) to adjust
+  from there.
 - "Show board" in the preview: a SKÅDIS board section behind the part, with the holes lined
   up with the T-clips (board dimensions approximate).
 
@@ -194,7 +196,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...v0.7.0
