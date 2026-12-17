@@ -13,7 +13,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
   boxes share a wall; every box gets the front slot; each clip seat sits above the tallest
   box under it. Shared links use `box_count`, or `box_same=0` with `boxes`.
 - Box: choose which clip seat positions get printed, as for the tool holder (`clip_skip`).
-  The clip setting is now called "Seat positions" and goes up to 12.
+  The clip setting is now called "Seat positions" and goes up to 12; 0 (the new default) means
+  as many as fit on the spacing, as for the tool holder. Shared links without a seat count
+  now get the automatic number, which is more than one for wider boxes.
 - The download section stays at the bottom of the settings panel while the settings scroll.
 - Rough print time for a Prusa MK3S at 0.2 mm and 0.3 mm layer height, and the filament
   weight, for the print plate (part and T-clips). It is estimated from volume, surface and
@@ -21,6 +23,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Box and tool holder settings use the same structure: what is held (sizes: same or
+  individual, then number and sizes or the list), how it is laid out, and under More settings
+  the body (walls or plate) and an identical "Clip seats" group (seat positions with 0 = as
+  many as fit, spacing, sideways shift, printed seats, seat height, clearance). The holder
+  gains the seat spacing, the box gains the sideways seat shift. "Sizes" is always shown.
+- Box front slot "Offset X" is now "Shift sideways", positive = to the right seen from the
+  front. Shared links with `slot_offset_x` now shift the slot to the other side.
 - Box clip seats are numbered from left to right seen from the front.
 - Box front slot: kept within the flat part of the front wall, so it no longer cuts into the
   corners when it is wider than the box.

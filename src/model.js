@@ -10,46 +10,59 @@ export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
 
 const sameSize = (P) => !!P.box_same;
+const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
 
+// Same structure as the tool holder (holder.js): what is held, how it is
+// laid out, then (under More settings) the body and the clip seats.
 export const PARAMS = [
-  { group: "Size", main: true, key: "box_count", label: "Boxes", value: 1, min: 1, max: 10, step: 1, when: sameSize,
-    hint: "Boxes side by side, joined into one part" },
-  { group: "Size", main: true, key: "box_same", label: "Sizes", type: "choice", value: 1,
-    options: [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }],
-    when: (P) => P.box_count > 1 || !P.box_same },
-  { group: "Size", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1, when: sameSize },
-  { group: "Size", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1, when: sameSize },
-  { group: "Size", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1, when: sameSize,
-    hint: "Inside dimensions of the open space" },
-  { group: "Size", main: true, key: "boxes", label: "Box list", type: "list", when: (P) => !sameSize(P),
-    value: "60:40:30;30:40:30",
+  { group: "Boxes", main: true, key: "box_same", label: "Sizes", type: "choice", options: SIZES, value: 1,
+    hint: "Boxes sit side by side and are joined into one part" },
+  { group: "Boxes", main: true, key: "box_count", label: "Number of boxes", value: 1, min: 1, max: 10, step: 1, when: sameSize },
+  { group: "Boxes", main: true, key: "width", label: "Width", value: 60, min: 30, max: 300, step: 1, when: sameSize },
+  { group: "Boxes", main: true, key: "depth", label: "Depth", value: 40, min: 15, max: 300, step: 1, when: sameSize },
+  { group: "Boxes", main: true, key: "height", label: "Height", value: 30, min: 8, max: 300, step: 1, when: sameSize,
+    hint: "Inside dimensions of each box" },
+  { group: "Boxes", main: true, key: "boxes", label: "Box list", type: "list", when: (P) => !sameSize(P),
+    value: "60:40:30;30:40:30", itemLabel: "box",
     columns: [
       { f: "w", label: "Width", min: 10, max: 300, step: 1 },
       { f: "d", label: "Depth", min: 15, max: 300, step: 1 },
       { f: "h", label: "Height", min: 8, max: 300, step: 1 },
     ],
-    newItem: { w: 40, d: 40, h: 30 }, itemLabel: "box",
+    newItem: { w: 40, d: 40, h: 30 },
     hint: "Inside dimensions, from left to right seen from the front" },
-  { group: "Box", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
-  { group: "Box", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
-  { group: "Box", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
-  { group: "Box", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5 },
-  { group: "Box", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
   { group: "Options", main: true, key: "slot", label: "Front slot", type: "checkbox", value: 1, min: 0, max: 1, step: 1 },
+  { group: "Walls", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
+  { group: "Walls", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
+  { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0.6, max: 10, step: 0.1 },
+  { group: "Walls", key: "corner_radius", label: "Corner radius", value: 6, min: 0.5, max: 30, step: 0.5 },
+  { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
+  { group: "Walls", key: "pad_fillet", label: "Pad rounding", value: 3, min: 0, max: 7, step: 0.5,
+    hint: "Inner corner between a box and the pad behind it" },
   { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
   { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 30, min: 0, max: 290, step: 1 },
-  { group: "Front slot", key: "slot_offset_x", label: "Offset X", value: 0, min: -150, max: 150, step: 1 },
+  { group: "Front slot", key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
+    hint: "Positive = to the right, seen from the front" },
   { group: "Front slot", key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },
   { group: "Front slot", key: "slot_top_radius", label: "Top rounding", value: 3, min: 0, max: 10, step: 0.5 },
-  { group: "Clip", key: "clip_count", label: "Seat positions", value: 1, min: 1, max: 12, step: 1 },
-  { group: "Clip", key: "clip_spacing", label: "Spacing", value: 40, min: 40, max: 200, step: 40,
-    hint: "Skadis hole pitch is 40 mm" },
-  { group: "Clip", key: "clip_skip", label: "Printed seats", type: "seats", value: 0, min: 0, max: 4095, step: 1 },
-  { group: "Clip", key: "clip_height", label: "Height above rim", value: 15, min: 14.7, max: 60, step: 0.5,
-    hint: "Seat center; min = seat radius + clearance" },
-  { group: "Clip", key: "pad_fillet", label: "Pad corner rounding", value: 3, min: 0, max: 7, step: 0.5 },
-  { group: "Clip", key: "clearance", label: "Clearance", value: 0.5, min: 0.2, max: 2, step: 0.1 },
+  ...clipParams("rim"),
 ];
+
+/** Clip seat parameters, the same for the box and the tool holder. */
+export function clipParams(top) {
+  return [
+    { group: "Clip seats", key: "clip_count", label: "Seat positions", value: 0, min: 0, max: 12, step: 1,
+      hint: "0 = as many as fit" },
+    { group: "Clip seats", key: "clip_spacing", label: "Spacing", value: 40, min: 40, max: 200, step: 40,
+      hint: "Skadis hole pitch is 40 mm" },
+    { group: "Clip seats", key: "clip_shift", label: "Shift sideways", value: 0, min: -200, max: 200, step: 20,
+      hint: "Positive = to the right, seen from the front" },
+    { group: "Clip seats", key: "clip_skip", label: "Printed seats", type: "seats", value: 0, min: 0, max: 4095, step: 1 },
+    { group: "Clip seats", key: "clip_height", label: "Seat height", value: 15, min: 14.7, max: 60, step: 0.5,
+      hint: `Seat center above the ${top}; min = seat radius + clearance` },
+    { group: "Clip seats", key: "clearance", label: "Clearance", value: 0.5, min: 0.2, max: 2, step: 0.1 },
+  ];
+}
 
 export const DEFAULTS = Object.fromEntries(PARAMS.map((p) => [p.key, p.value]));
 
@@ -99,12 +112,13 @@ export function boxRow(P) {
  * under it. A position whose bit is set in clip_skip gets no seat.
  */
 export function seatPositions(P) {
-  const n = Math.max(Math.round(P.clip_count), 0);
-  const { boxes } = boxRow(P);
+  const { boxes, width } = boxRow(P);
+  const auto = Math.max(1, Math.floor((width - 2 * CLIP_R) / P.clip_spacing) + 1);
+  const n = P.clip_count > 0 ? Math.round(P.clip_count) : auto;
   const lift = Math.max(P.clip_height, CLIP_R + P.clearance);
   const top = Math.max(...boxes.map((b) => b.height));
   return Array.from({ length: n }, (_, i) => {
-    const x = ((n - 1) / 2 - i) * P.clip_spacing;
+    const x = ((n - 1) / 2 - i) * P.clip_spacing - (P.clip_shift ?? 0);
     const under = boxes.filter((b) => x + CLIP_R > b.x0 && x - CLIP_R < b.x1).map((b) => b.height);
     return { x, z: (under.length ? Math.max(...under) : top) + lift, printed: !(((P.clip_skip ?? 0) >> i) & 1) };
   });
@@ -153,6 +167,10 @@ export function buildBox(rc, P, seat) {
   const { boxes } = boxRow(P);
   const clips = clipPositions(P);
   if (!clips.length) warnings.push("no clip seat is printed");
+  const half = boxes[0].x1;
+  clipPositions(P).forEach(([x]) => {
+    if (Math.abs(x) + CLIP_R > half + 0.01) warnings.push("a clip seat sticks out past the boxes");
+  });
 
   // --- one outer footprint per box: rounded where the corner is exposed
   // (no neighbour, or the neighbour is shallower or lower), the pad behind
@@ -207,7 +225,7 @@ export function buildBox(rc, P, seat) {
       // keep the slot within the flat part of the front wall
       const sw = Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2), sd = Math.min(P.slot_depth, h);
       if (sw < 2) { warnings.push("front slot skipped where a box is too narrow"); continue; }
-      const sx = (b.x0 + b.x1) / 2 + P.slot_offset_x;
+      const sx = (b.x0 + b.x1) / 2 - P.slot_offset_x; // +X is left, seen from the front
       const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
       const y1 = yf - t - 1, y2 = yf + 1;
       const slot = rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5])

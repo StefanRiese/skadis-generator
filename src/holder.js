@@ -5,22 +5,23 @@
 // Y = depth (0 = Skadis board, +Y = front), Z = up, plate bottom at z = 0.
 // The plate hangs on the same clip seats and T-clips as the box.
 
-import { CLIP_R, CLIP_T, TCLIP_FRONT, orient } from "./model.js";
+import { CLIP_R, CLIP_T, TCLIP_FRONT, orient, clipParams } from "./model.js";
 
 const LAYOUT = [{ v: 0, label: "Grid" }, { v: 1, label: "Compact" }];
-const SAME = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
+const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
 const isGrid = (P) => !P.layout;
 const isSame = (P) => !!P.same;
 
+// Same structure as the box (model.js): what is held, how it is laid out,
+// then (under More settings) the body and the clip seats.
 export const HOLDER_PARAMS = [
-  { group: "Layout", main: true, key: "layout", label: "Arrangement", type: "choice", options: LAYOUT, value: 0,
-    hint: "Grid: fixed columns and rows. Compact: as narrow as possible on the wall within a maximum depth." },
-  { group: "Layout", main: true, key: "same", label: "Objects", type: "choice", options: SAME, value: 1 },
-  { group: "Object", main: true, key: "shaft", label: "Shaft Ø", value: 6, min: 1, max: 60, step: 0.5, when: isSame,
-    hint: "Part that goes through the plate" },
-  { group: "Object", main: true, key: "head", label: "Head Ø", value: 28, min: 2, max: 120, step: 0.5, when: isSame,
-    hint: "Thick end above the plate; sets the spacing" },
-  { group: "Object", main: true, key: "objects", label: "Object list", type: "list", when: (P) => !isSame(P),
+  { group: "Objects", main: true, key: "same", label: "Sizes", type: "choice", options: SIZES, value: 1,
+    hint: "Shaft Ø goes through the plate; head Ø is the thick end above it and sets the spacing" },
+  { group: "Objects", main: true, key: "count", label: "Number of objects", value: 8, min: 1, max: 60, step: 1,
+    when: (P) => !isGrid(P) && isSame(P) },
+  { group: "Objects", main: true, key: "shaft", label: "Shaft Ø", value: 6, min: 1, max: 60, step: 0.5, when: isSame },
+  { group: "Objects", main: true, key: "head", label: "Head Ø", value: 28, min: 2, max: 120, step: 0.5, when: isSame },
+  { group: "Objects", main: true, key: "objects", label: "Object list", type: "list", when: (P) => !isSame(P),
     value: "PH2:6:30:2;Flat 3:3:22:3;Torx:4:26:3;Awl:5:34:1", itemLabel: "object",
     columns: [
       { f: "name", label: "Name", type: "text" },
@@ -28,34 +29,29 @@ export const HOLDER_PARAMS = [
       { f: "D", label: "Head Ø", min: 2, max: 120, step: 0.5 },
       { f: "n", label: "Qty", min: 0, max: 50, step: 1 },
     ],
-    newItem: { name: "Object", d: 5, D: 25, n: 1 } },
-  { group: "Grid", main: true, key: "cols", label: "Columns (X)", value: 4, min: 1, max: 20, step: 1, when: isGrid },
-  { group: "Grid", main: true, key: "rows", label: "Rows (Y)", value: 2, min: 1, max: 10, step: 1,
+    newItem: { name: "Object", d: 5, D: 25, n: 1 },
+    hint: "Placed from left to right, seen from the front" },
+  { group: "Layout", main: true, key: "layout", label: "Arrangement", type: "choice", options: LAYOUT, value: 0,
+    hint: "Grid: fixed columns and rows. Compact: as narrow as possible on the wall within a maximum depth." },
+  { group: "Layout", main: true, key: "cols", label: "Columns", value: 4, min: 1, max: 20, step: 1, when: isGrid },
+  { group: "Layout", main: true, key: "rows", label: "Rows", value: 2, min: 1, max: 10, step: 1,
     when: (P) => isGrid(P) && isSame(P) },
-  { group: "Compact", main: true, key: "count", label: "Number of objects", value: 8, min: 1, max: 60, step: 1,
-    when: (P) => !isGrid(P) && isSame(P) },
-  { group: "Compact", main: true, key: "max_depth", label: "Max depth", value: 75, min: 20, max: 300, step: 1,
+  { group: "Layout", main: true, key: "max_depth", label: "Max depth", value: 75, min: 20, max: 300, step: 1,
     when: (P) => !isGrid(P), hint: "How far the plate may stick out from the board" },
   { group: "Plate", key: "thickness", label: "Thickness", value: 4, min: 1.5, max: 40, step: 0.5 },
+  { group: "Plate", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5,
+    hint: "The two front corners" },
   { group: "Plate", key: "pod_depth", label: "Pod depth", value: 0, min: 0, max: 40, step: 0.5,
     hint: "Pocket of head Ø for the thick end (0 = flat plate, max = thickness − 1.2)" },
   { group: "Plate", key: "gap", label: "Gap between heads", value: 3, min: 0, max: 30, step: 0.5 },
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
-  { group: "Plate", key: "corner_radius", label: "Front corner radius", value: 3, min: 0, max: 20, step: 0.5 },
-  { group: "Ribs and back", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
+  { group: "Ribs and back wall", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
     hint: "Back wall and ribs at the left and right end, on top of the plate (0 = none)" },
-  { group: "Ribs and back", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
-  { group: "Ribs and back", key: "back_wall", label: "Back wall", value: 3, min: 0, max: 5, step: 0.5,
+  { group: "Ribs and back wall", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
+  { group: "Ribs and back wall", key: "back_wall", label: "Back wall", value: 3, min: 0, max: 5, step: 0.5,
     hint: "Thickness of the closed back; the ribs are joined to it (0 = open back)" },
-  { group: "Clip", key: "clip_count", label: "Seat positions", value: 0, min: 0, max: 12, step: 1,
-    hint: "On the 40 mm pitch; 0 = as many as fit between the ribs" },
-  { group: "Clip", key: "clip_shift", label: "Shift sideways", value: 0, min: -200, max: 200, step: 20,
-    hint: "Positive = to the right, seen from the front" },
-  { group: "Clip", key: "clip_skip", label: "Printed seats", type: "seats", value: 0, min: 0, max: 4095, step: 1 },
-  { group: "Clip", key: "clip_height", label: "Height above plate", value: 15, min: 14.7, max: 60, step: 0.5,
-    hint: "Seat center; min = seat radius + clearance" },
-  { group: "Clip", key: "clearance", label: "Clearance", value: 0.5, min: 0.2, max: 2, step: 0.1 },
+  ...clipParams("plate"),
 ];
 
 export const HOLDER_DEFAULTS = Object.fromEntries(HOLDER_PARAMS.map((p) => [p.key, p.value]));
@@ -304,15 +300,15 @@ function computeLayout(P) {
   // order of the objects) reads from left to right
   pts = pts.map((p) => ({ ...p, x: cx - p.x }));
 
-  // clip seats on the 40 mm pitch; by default as many as fit between the ribs
+  // clip seats on the spacing pitch; by default as many as fit between the ribs
   const inner = width - 2 * (ribT + P.clearance);
-  const auto = Math.max(1, Math.floor((inner - 2 * CLIP_R) / 40) + 1);
+  const auto = Math.max(1, Math.floor((inner - 2 * CLIP_R) / P.clip_spacing) + 1);
   const n = P.clip_count > 0 ? Math.round(P.clip_count) : auto;
   const zc = P.thickness + Math.max(P.clip_height, CLIP_R + P.clearance);
   const seats = Array.from({ length: n }, (_, i) => ({
     // numbered from left to right as seen from the front (+X is left);
     // a positive shift moves the seats to the right
-    x: ((n - 1) / 2 - i) * 40 - P.clip_shift,
+    x: ((n - 1) / 2 - i) * P.clip_spacing - P.clip_shift,
     printed: !((P.clip_skip >> i) & 1),
   }));
   if (!seats.some((s) => s.printed)) warnings.push("no clip seat is printed");

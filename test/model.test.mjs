@@ -24,6 +24,7 @@ const CASES = [
   ["individual boxes", { box_same: 0, boxes: "60:40:30;30:60:50;45:30:20", clip_count: 3, clip_spacing: 40 }],
   ["individual, clip over a step", { box_same: 0, boxes: "30:40:20;30:40:45", clip_count: 1 }],
   ["4 boxes, 3 seats, middle left out", { box_count: 4, width: 35, clip_count: 3, clip_skip: 2 }],
+  ["4 boxes, automatic seats", { box_count: 4, width: 35 }],
 ];
 for (const [name, over] of CASES) {
   const P = { ...DEFAULTS, ...over };

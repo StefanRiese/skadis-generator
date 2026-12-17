@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { PARAMS, DEFAULTS, boxSizes } from "./model.js";
+import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
 import { formatDuration } from "./printtime.js";
 
@@ -216,7 +216,7 @@ function addRevert(key, entry) {
   btn.type = "button";
   btn.className = "revert";
   btn.innerHTML = REVERT_ICON;
-  btn.setAttribute("aria-label", `Reset ${entry.p.label} to default`);
+  btn.setAttribute("aria-label", `Reset ${entry.p.group}: ${entry.p.label} to default`);
   btn.title = entry.p.type === "list" || entry.p.type === "seats" || entry.p.type === "choice"
     ? "Reset to default" : `Reset to default (${def})`;
   btn.addEventListener("click", () => {
@@ -251,7 +251,7 @@ function syncVisible() {
   }
   // seat positions follow from the layout, which the worker computes
   if (inputs.clip_skip) {
-    inputs.clip_skip.render(kind === "box" ? Math.max(P.clip_count, 1) : lastLayout?.seats ?? Math.max(P.clip_count, 1));
+    inputs.clip_skip.render(kind === "box" ? seatPositions(P).length : lastLayout?.seats ?? Math.max(P.clip_count, 1));
   }
 }
 
