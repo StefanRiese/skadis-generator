@@ -11,6 +11,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { HOLDER_DEFAULTS, buildHolder } from "../src/holder.js";
 import { build3MF } from "../src/threemf.js";
 
+import { PRESETS } from "../src/presets.js";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const OC = await opencascade({ locateFile: () => wasm });
@@ -33,6 +34,7 @@ const CASES = [
   ["tall back", { rib_height: 60, clip_count: 3, clip_skip: 2 }],
   ["no ribs, no back wall", { rib_height: 0 }],
   ["low ribs", { rib_height: 10 }],
+  ...PRESETS.holder.map((p) => [`preset: ${p.name}`, p.values]),
   ["big front corners", { corner_radius: 12 }],
   ["negative gap, ring pods", { gap: -6, pod_depth: 10 }],
   ["negative gap, compact mixed, pockets", { same: 0, layout: 1, gap: -4, thickness: 8, pod_depth: 5, pod_style: 0 }],

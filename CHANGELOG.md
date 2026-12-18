@@ -6,6 +6,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Box: dividers split each box into compartments, across and front to back (evenly spaced),
+  with their own thickness and an optional height below the rim. They reach down through a
+  floor hole and run up to the front wall, also inside the slot opening.
+- Presets: sorting box 3 × 2, small parts tray with 4 compartments, pen cup with 4 sections,
+  screwdriver set in rings.
+- Tests build every box and tool holder preset.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

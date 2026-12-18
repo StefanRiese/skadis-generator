@@ -10,12 +10,16 @@ export const PRESETS = {
     { name: "Wide tray", values: { width: 160, depth: 60, height: 25, slot: 0 } },
     { name: "Brush cup with drain hole", values: { shape: 1, diameter: 55, height: 80, slot: 0, floor_hole: 12 } },
     { name: "Cable sleeve, open bottom", values: { width: 80, depth: 50, height: 60, floor: 0, slot: 0 } },
+    { name: "Sorting box, 3 × 2 compartments", values: { width: 90, depth: 60, height: 30, slot: 0, div_x: 3, div_y: 2 } },
+    { name: "Small parts tray, 4 compartments", values: { width: 120, depth: 45, height: 20, slot: 0, div_x: 4, div_drop: 5 } },
+    { name: "Pen cup, 4 sections", values: { shape: 1, diameter: 80, height: 90, slot: 0, div_x: 2, div_y: 2, div_drop: 20 } },
   ],
   holder: [
     { name: "Screwdrivers, same size", values: {} },
     { name: "Screwdriver set, mixed", values: { same: 0, layout: 1 } },
     { name: "Precision screwdrivers", values: { cols: 8, rows: 1, shaft: 3, head: 14 } },
     { name: "Large screwdrivers", values: { cols: 5, rows: 1, shaft: 8, head: 38 } },
+    { name: "Screwdriver set in rings", values: { same: 0, layout: 1, pod_depth: 12 } },
     { name: "Files and awls", values: { same: 0, layout: 1, objects: "File:8:30:3;Awl:5:30:2;Needle file:4:12:6" } },
   ],
   hooks: [

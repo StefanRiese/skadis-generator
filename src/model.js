@@ -43,6 +43,10 @@ export const PARAMS = [
     newItem: { w: 40, d: 40, h: 30 },
     hint: "Inside dimensions, from left to right seen from the front" },
   { group: "Options", main: true, key: "slot", label: "Front slot", type: "checkbox", value: 1, min: 0, max: 1, step: 1 },
+  { group: "Compartments", main: true, key: "div_x", label: "Across", value: 1, min: 1, max: 12, step: 1,
+    hint: "Compartments side by side in each box; 1 = no divider" },
+  { group: "Compartments", main: true, key: "div_y", label: "Front to back", value: 1, min: 1, max: 12, step: 1,
+    hint: "Compartments one behind the other in each box; 1 = no divider" },
   { group: "Walls", key: "wall", label: "Wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "back_wall", label: "Back wall", value: 2, min: 0.8, max: 10, step: 0.1 },
   { group: "Walls", key: "floor", label: "Floor", value: 2, min: 0, max: 10, step: 0.1,
@@ -54,6 +58,10 @@ export const PARAMS = [
   { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
   { group: "Walls", key: "pad_fillet", label: "Pad rounding", value: 3, min: 0, max: 7, step: 0.5,
     hint: "Inner corner between a box and the pad behind it" },
+  { group: "Dividers", key: "div_thickness", label: "Thickness", value: 1.2, min: 0.8, max: 10, step: 0.1,
+    when: (P) => P.div_x > 1 || P.div_y > 1 },
+  { group: "Dividers", key: "div_drop", label: "Below rim", value: 0, min: 0, max: 290, step: 1,
+    when: (P) => P.div_x > 1 || P.div_y > 1, hint: "How much lower than the rim the dividers end; 0 = up to the rim" },
   { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
   { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 20, min: 0, max: 290, step: 1 },
   { group: "Front slot", key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
@@ -199,19 +207,45 @@ function roundGeom(P, b) {
 const floorZ = (P) => (P.floor > 0 ? P.floor : -1);
 
 /** Interior of one box, from the floor up to `top` (without a floor: through the bottom). */
-function cavity(rc, P, b, top) {
+function cavity(rc, P, b, top, bottom = floorZ(P)) {
   const t = P.wall, r = P.corner_radius;
   const y0 = boxOffset(P);
   const w = b.x1 - b.x0 - 2 * t;
   if (isRound(P)) {
     const { cx, cy, ri } = roundGeom(P, b);
-    return rc.drawCircle(ri).translate(cx, cy).sketchOnPlane("XY", floorZ(P)).extrude(top - floorZ(P));
+    return rc.drawCircle(ri).translate(cx, cy).sketchOnPlane("XY", bottom).extrude(top - bottom);
   }
   return rc
     .drawRoundedRectangle(w, b.depth - P.back_wall - t, Math.max(Math.min(r - t, w / 2 - 0.01), 0.5))
     .translate((b.x0 + b.x1) / 2, y0 + (P.back_wall + b.depth - t) / 2)
-    .sketchOnPlane("XY", floorZ(P))
-    .extrude(top - floorZ(P));
+    .sketchOnPlane("XY", bottom)
+    .extrude(top - bottom);
+}
+
+/**
+ * Divider walls of one box (or null): evenly spaced, div_x - 1 running front
+ * to back and div_y - 1 running across, from the bottom (through a floor
+ * hole) up to div_drop below the rim, trimmed to the inside of the box.
+ */
+function dividers(rc, P, b) {
+  const nx = Math.max(1, Math.round(P.div_x ?? 1)), ny = Math.max(1, Math.round(P.div_y ?? 1));
+  if (nx < 2 && ny < 2) return null;
+  const dt = P.div_thickness, t = P.wall;
+  const top = Math.max(b.height - P.div_drop, P.floor + 1);
+  const xa = b.x0 + t, xb = b.x1 - t; // inside, +X is left
+  const ya = boxOffset(P) + P.back_wall, yb = ya + b.inner.d;
+  const walls = [];
+  for (let k = 1; k < nx; k++) {
+    // +X is left: the first compartment from the left has the largest X
+    const x = xb - k * (xb - xa) / nx;
+    walls.push(rc.makeBox([x - dt / 2, ya - 1, 0], [x + dt / 2, yb + 1, top]));
+  }
+  for (let k = 1; k < ny; k++) {
+    const y = ya + k * (yb - ya) / ny;
+    walls.push(rc.makeBox([xa - 1, y - dt / 2, 0], [xb + 1, y + dt / 2, top]));
+  }
+  // overlap the walls by a hair so they end inside them and join in one piece
+  return booleanAll(rc, walls[0], walls.slice(1)).intersect(cavity(rc, P, b, top, 0).clone());
 }
 
 function tryOp(warnings, label, fn, fallback) {
@@ -386,6 +420,22 @@ export function buildBox(rc, P, seat, { fuseSeats = true } = {}) {
           body = tryOp(warnings, "slot top rounding", () => body.fillet(P.slot_top_radius, edges(box)), body);
         }
       }
+    }
+  }
+
+  // --- dividers (after the slot and its rounding; they run up to the inside of
+  // the front wall, also where the slot opens it, so compartments stay closed)
+  {
+    const made = new Map();
+    const divs = [];
+    for (const b of boxes) {
+      const key = `${b.inner.w}:${b.inner.d}:${b.height}`;
+      if (!made.has(key)) made.set(key, { d: tryOp(warnings, "dividers", () => dividers(rc, P, b), null), x: b.x0 });
+      const m = made.get(key);
+      if (m.d) divs.push(m.d.clone().translate(b.x0 - m.x, 0, 0));
+    }
+    if (divs.length) {
+      body = booleanAll(rc, body, divs);
     }
   }
 

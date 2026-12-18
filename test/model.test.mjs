@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { DEFAULTS, buildBox, clearanceReport, boxSizes, boxOffset } from "../src/model.js";
+import { DEFAULTS, buildBox, clearanceReport, boxSizes, boxOffset, boxRow } from "../src/model.js";
 
+import { PRESETS } from "../src/presets.js";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const OC = await opencascade({ locateFile: () => wasm });
@@ -38,6 +39,11 @@ const CASES = [
   ["smallest boxes, 4 x 10 x 10", { box_count: 4, width: 10, depth: 10, slot: 0 }],
   ["smallest round boxes, 3 x Ø10", { shape: 1, box_count: 3, diameter: 10 }],
   ["round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50;80:40:25" }],
+  ["dividers 3 x 2", { width: 90, depth: 60, div_x: 3, div_y: 2 }],
+  ["dividers, 2 boxes, lower, floor hole", { box_count: 2, div_x: 2, div_drop: 10, floor_hole: 20 }],
+  ["dividers, round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50", div_x: 2, div_y: 2 }],
+  ["dividers, no floor", { floor: 0, div_y: 3, depth: 60 }],
+  ...PRESETS.box.map((p) => [`preset: ${p.name}`, p.values]),
 ];
 for (const [name, over] of CASES) {
   const P = { ...DEFAULTS, ...over };
@@ -64,6 +70,26 @@ for (const [name, over] of CASES) {
   for (const r of clearanceReport(rc, P, shell, seat, tclip)) {
     console.log(`  ${r.part.padEnd(20)} gap to box ${r.box.toFixed(2)} mm, to interior/space above ${r.space.toFixed(2)} mm`);
     if (r.space < P.clearance - 0.01) failed = true;
+  }
+  // dividers: a probe in the middle of every divider wall of every box is solid
+  if (P.div_x > 1 || P.div_y > 1) {
+    for (const b of boxRow(P).boxes) {
+      const xa = b.x0 + P.wall, xb = b.x1 - P.wall, ya = boxOffset(P) + P.back_wall, yb = ya + b.inner.d;
+      const top = b.height - P.div_drop, z = (Math.max(P.floor, 0) + top) / 2, e = 0.2;
+      const probes = [];
+      for (let k = 1; k < P.div_x; k++) probes.push([xb - k * (xb - xa) / P.div_x, ya + (yb - ya) * 0.37]);
+      for (let k = 1; k < P.div_y; k++) probes.push([xa + (xb - xa) * 0.37, ya + k * (yb - ya) / P.div_y]);
+      for (const [px, py] of probes) {
+        const v = rc.measureVolume(box.intersect(rc.makeBox([px - e, py - e, z - e], [px + e, py + e, z + e])));
+        if (v < (2 * e) ** 3 * 0.99) { console.log(`  no divider at x=${px.toFixed(1)} y=${py.toFixed(1)}`); failed = true; }
+      }
+      // and nothing above the divider top in the middle of the box, when lower than the rim
+      if (P.div_drop > 0 && P.div_x > 1) {
+        const px = xb - (xb - xa) / P.div_x;
+        const v = rc.measureVolume(box.intersect(rc.makeBox([px - 1, ya + 5, top + 0.1], [px + 1, yb - 5, b.height + 1])));
+        if (v > 0.01) { console.log(`  divider higher than ${P.div_drop} below the rim`); failed = true; }
+      }
+    }
   }
   if (warnings.length) failed = true;
 }

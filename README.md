@@ -36,7 +36,8 @@ Nothing is uploaded.
 
 **Box** – an open box that hangs in front of the board, rectangular or round. You set the
 inside size; an optional U-slot in the front makes it easy to reach in. Several boxes can sit side by side as one part,
-all the same size or each with its own width, depth and height.
+all the same size or each with its own width, depth and height. Dividers split each box into
+compartments, across and front to back, up to the rim or lower.
 
 **Tool holder** – a plate with holes for screwdrivers, awls, files and similar tools: the shaft
 goes through a hole, the thick end rests on top. Define each tool by two diameters (shaft and
