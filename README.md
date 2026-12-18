@@ -54,7 +54,8 @@ All of them hang on one or more T-clips on the 40 mm SKÅDIS pitch and stay clea
 You choose which seat positions get printed.
 Start from a preset or from scratch. The preview can show a section of the SKÅDIS board
 behind the part. The main settings are shown first; everything else is under **More settings**. The page URL
-holds what you changed, so you can share a design as a link.
+holds what you changed, so you can share a design as a link. Your browser also remembers
+the last design of each kind, so reopening the page continues where you left off.
 
 ## Downloads
 

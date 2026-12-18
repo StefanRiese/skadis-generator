@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { orient, CLIP_T } from "../src/model.js";
+import { orient, CLIP_T, gapBetween, TCLIP_PLAY } from "../src/model.js";
 import { unzipSync, strFromU8 } from "fflate";
 import { HOOK_DEFAULTS, buildHookRail } from "../src/hooks.js";
 import { build3MF } from "../src/threemf.js";
@@ -89,17 +89,15 @@ for (const [name, over] of CASES) {
     const probe = rc.makeBox([h.x - 0.5, CLIP_T + h.l - 1, 0], [h.x + 0.5, CLIP_T + h.l - 0.6, 0.5]);
     if (rc.measureDistanceBetween(rail, probe) > 0.01) fail(`hook ${h.label} does not reach its length on the bed`);
   }
-  // T-clips (every printed seat, inserted and locked) vs rail and hooks. The
-  // rail is flush with the front face of the clip seats, so the T-clip handle
-  // passes it with the same play as it passes the seat itself (by the seat's
-  // design); the rail must never come closer than that, or than the clearance.
+  // T-clips (every printed seat, inserted and locked) vs rail and hooks. The rail is flush
+  // with the front of the clip seats, so the handle may pass it with the play it has to its
+  // own seat (TCLIP_PLAY); the T-clip touches the seat itself, which locks it.
   for (const [i, s] of L.seats.entries()) {
     if (!s.printed) continue;
     for (const ang of [0, 90]) {
       const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(s.x, 0, L.zc);
-      const own = rc.measureDistanceBetween(orient(seat).translate(s.x, 0, L.zc), c);
-      const g = rc.measureDistanceBetween(shell, c);
-      if (g < Math.min(P.clearance, own) - 0.01) fail(`T-clip ${i + 1} at ${ang}°: gap to rail ${g.toFixed(2)}, to its seat ${own.toFixed(2)}`);
+      const g = gapBetween(rc, shell, c);
+      if (g < Math.min(P.clearance, TCLIP_PLAY) - 0.01) fail(`T-clip ${i + 1} at ${ang}°: gap to rail ${g.toFixed(2)}`);
     }
   }
 }

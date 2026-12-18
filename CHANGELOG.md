@@ -6,6 +6,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The page remembers the last design of each kind (box, tool holder, hook rail) and which kind
+  was open, in the browser's local storage; opening the page without a link continues there.
+  A shared link still wins. "Reset to defaults" resets the open kind.
+
+### Changed
+
+- Faster tests and deploys: the test files run in parallel, and the T-clip clearance is measured
+  only near the clip and against all tool heads at once (about 9.5 → 3 minutes locally).
+- Tool holder and hook rail tests: the T-clip may pass the back wall / rail with the play it has
+  to the front of its own seat (0.35 mm). The previous check compared with the distance to the
+  seat itself, which is 0 (the clip locks into it), and so checked nothing.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

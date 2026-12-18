@@ -8,6 +8,9 @@
 export const CLIP_R = 14.142135623731; // outer radius of the clip seat
 export const CLIP_T = 5.4; // thickness of the clip seat
 export const TCLIP_FRONT = 8.9; // how far the inserted T-clip handle reaches to the front
+// play between the T-clip handle and the front face of its own clip seat (by the
+// seat's design); a wall flush with the seat front may come this close to the handle
+export const TCLIP_PLAY = 0.35;
 
 const sameSize = (P) => !!P.box_same;
 export const isRound = (P) => !!P.shape;
@@ -409,6 +412,18 @@ export function tclipPrintPose(tclip, x0, y0 = 0) {
   return c.translate(x0 - xmin, y0 - ymin, -zmin);
 }
 
+/**
+ * Smallest distance between `shape` and `part`, measured only within `margin`
+ * of the part (Infinity if nothing of the shape is that close). Cropping the
+ * shape first makes this several times faster than measuring the whole part.
+ */
+export function gapBetween(rc, shape, part, margin = 3) {
+  const [[x0, y0, z0], [x1, y1, z1]] = part.boundingBox.bounds;
+  const near = shape.intersect(rc.makeBox([x0 - margin, y0 - margin, z0 - margin], [x1 + margin, y1 + margin, z1 + margin]));
+  if (![...near.faces].length) return Infinity;
+  return rc.measureDistanceBetween(near, part);
+}
+
 /** Minimum gaps of seat + T-clip (inserted and locked) to the box and the space above the interiors. */
 export function clearanceReport(rc, P, shell, seat, tclip) {
   const { boxes } = boxRow(P);
@@ -418,11 +433,11 @@ export function clearanceReport(rc, P, shell, seat, tclip) {
     for (const [pose, ang] of [["inserted", 0], ["locked", 90]]) {
       const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(x, y, z);
       rows.push({ part: `T-clip ${i + 1} ${pose}`,
-        box: rc.measureDistanceBetween(shell, c), space: rc.measureDistanceBetween(up, c) });
+        box: gapBetween(rc, shell, c), space: gapBetween(rc, up, c) });
     }
     const s = orient(seat).translate(x, y, z);
     rows.push({ part: `Clip seat ${i + 1}`,
-      box: rc.measureDistanceBetween(shell, s), space: rc.measureDistanceBetween(up, s) });
+      box: gapBetween(rc, shell, s), space: gapBetween(rc, up, s) });
   });
   return rows;
 }

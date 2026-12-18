@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { orient } from "../src/model.js";
+import { orient, gapBetween, TCLIP_PLAY } from "../src/model.js";
 import { unzipSync, strFromU8 } from "fflate";
 import { HOLDER_DEFAULTS, buildHolder } from "../src/holder.js";
 import { build3MF } from "../src/threemf.js";
@@ -71,19 +71,20 @@ for (const [name, over] of CASES) {
     if (Math.abs(p.x) + p.D / 2 > L.width / 2 - L.ribT + 0.01) fail(`${p.label} reaches into a rib`);
   });
   if (P.layout && L.depth > P.max_depth + 0.01) fail(`depth ${L.depth.toFixed(1)} > max ${P.max_depth}`);
-  // T-clips (every printed seat, inserted and locked) vs plate + ribs and the space of the thick ends
-  const heads = L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, P.thickness - L.pod], [0, 0, 1]));
+  // T-clips (every printed seat, inserted and locked) vs plate + ribs and the space of the thick ends.
+  // The back wall is flush with the front of the clip seats, so the handle may pass it with the
+  // play it has to its own seat (TCLIP_PLAY); the T-clip touches the seat itself, which locks it.
+  const heads = L.pts.length
+    ? rc.makeCompound(L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, P.thickness - L.pod], [0, 0, 1])))
+    : null;
   for (const [i, s] of L.seats.entries()) {
     if (!s.printed) continue; // left-out positions are closed by the back wall
     for (const ang of [0, 90]) {
       const c = orient(tclip).rotate(ang, [0, 0, 0], [0, 1, 0]).translate(s.x, 0, L.zc);
-      const gBody = rc.measureDistanceBetween(shell, c);
-      const gHead = heads.length ? Math.min(...heads.map((h) => rc.measureDistanceBetween(h, c))) : Infinity;
-      // the back wall is flush with the front of the clip seats, so the T-clip
-      // handle may pass it as close as it passes the seat itself
-      const own = rc.measureDistanceBetween(orient(seat).translate(s.x, 0, L.zc), c);
-      if (gBody < Math.min(P.clearance, own) - 0.01 || gHead < P.clearance - 0.01) {
-        fail(`T-clip ${i + 1} at ${ang}°: gap to plate ${gBody.toFixed(2)} (to its seat ${own.toFixed(2)}), to thick ends ${gHead.toFixed(2)}`);
+      const gBody = gapBetween(rc, shell, c);
+      const gHead = heads ? gapBetween(rc, heads, c) : Infinity;
+      if (gBody < Math.min(P.clearance, TCLIP_PLAY) - 0.01 || gHead < P.clearance - 0.01) {
+        fail(`T-clip ${i + 1} at ${ang}°: gap to plate ${gBody.toFixed(2)}, to thick ends ${gHead.toFixed(2)}`);
       }
     }
   }

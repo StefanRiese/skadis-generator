@@ -32,18 +32,42 @@ let inputs = {};
 const values = { box: { ...DEFAULTS }, holder: { ...HOLDER_DEFAULTS }, hooks: { ...HOOK_DEFAULTS } };
 let lastLayout = null; // holder / hook rail layout of the last build: { seats, width, depth, height, hooks }
 
+/** Known settings of one kind from [key, value] pairs, on top of its defaults. */
+function settingsOf(k, entries) {
+  const { params, defaults } = KINDS[k];
+  const out = { ...defaults };
+  for (const [key, v] of entries) {
+    const p = params.find((x) => x.key === key);
+    if (!p) continue;
+    if (p.type === "list") out[key] = String(v);
+    else if (Number.isFinite(Number(v))) out[key] = Number(v);
+  }
+  return out;
+}
+
+// the last design of every kind is kept in the browser; a shared link wins
+const STORE = "skadis-generator";
+function readStored() {
+  try {
+    const st = JSON.parse(localStorage.getItem(STORE) ?? "null");
+    if (!st || typeof st !== "object") return;
+    for (const k of Object.keys(KINDS)) {
+      if (st.values?.[k] && typeof st.values[k] === "object") values[k] = settingsOf(k, Object.entries(st.values[k]));
+    }
+    if (st.kind in KINDS) kind = st.kind;
+  } catch { /* no storage or broken entry: start from the defaults */ }
+}
+function store() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ kind, values }));
+  } catch { /* storage full or blocked */ }
+}
+
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
+  if (!location.hash.slice(1)) return;
   kind = q.get("kind") in KINDS ? q.get("kind") : "box";
-  const { params, defaults } = KINDS[kind];
-  const out = { ...defaults };
-  for (const [k, v] of q) {
-    const p = params.find((x) => x.key === k);
-    if (!p) continue;
-    if (p.type === "list") out[k] = v;
-    else if (Number.isFinite(Number(v))) out[k] = Number(v);
-  }
-  values[kind] = out;
+  values[kind] = settingsOf(kind, q);
 }
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -454,6 +478,8 @@ async function run() {
   const P = currentParams();
   labelExports();
   history.replaceState(null, "", `${location.pathname}${location.search}${hashOf(P) ? "#" + hashOf(P) : ""}`);
+  values[kind] = P;
+  store();
   setStatus("Building…", "busy");
   exportButtons.forEach((b) => (b.disabled = true));
   try {
@@ -535,6 +561,7 @@ document.getElementById("share").addEventListener("click", async (e) => {
   setTimeout(() => (e.target.textContent = "Copy link"), 1500);
 });
 
+readStored();
 readHash();
 buildForm(values[kind]);
 run();
