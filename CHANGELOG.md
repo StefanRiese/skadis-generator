@@ -12,6 +12,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
   with the version, the author's GitHub profile and the T-clip credit. On narrow
   screens they are the footer of the page.
 
+### Added
+
+- PayPal link ("Buy me a coffee") in the links box, the README and the repository's Sponsor button.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added

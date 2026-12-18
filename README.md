@@ -88,6 +88,10 @@ X = width, Y = depth (0 = the board, +Y towards the front), Z = up. Units are mm
 The code is licensed under the [MIT License](LICENSE). The clip seat and T-clip in `parts/`
 are not covered by it: they are CC BY 4.0 (see above).
 
+## Support
+
+If the generator is useful to you, you can [buy me a coffee via PayPal](https://www.paypal.com/paypalme/stefanriese).
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
