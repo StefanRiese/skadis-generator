@@ -42,7 +42,7 @@ export const HOOK_PARAMS = [
     hint: "Between the arm and the rail" },
   { group: "Hook shape", key: "side_fillet", label: "Side fillets", value: 4, min: 0, max: 20, step: 0.5,
     hint: "Both sides of the arm where it meets the rail; 0 = none" },
-  { group: "Rail", key: "height", label: "Height", value: 0, min: 0, max: 200, step: 1,
+  { group: "Rail", key: "height", label: "Height", value: 20, min: 0, max: 200, step: 1,
     hint: "0 = just above the hooks; the clip seats sit on rounded tabs above it. As tall as the seats or more: one plain plate. The rail is as thick as the clip seats (5.4)" },
   { group: "Rail", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5 },
   { group: "Rail", key: "edge", label: "Edge margin", value: 3, min: 0, max: 50, step: 0.5,

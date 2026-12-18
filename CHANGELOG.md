@@ -14,7 +14,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Hook rail: the rail is only as tall as the hooks need (height 0 = auto), and each clip seat
+- Hook rail: the rail is 20 mm tall by default (0 = only as tall as the hooks need), and each clip seat
   sits on a tab with a round top above it, like the box. Tabs close together are joined with a
   flat top; the corners between the tabs and at the rail ends are rounded alike. A rail height
   of seat height or more still gives one plain plate.
