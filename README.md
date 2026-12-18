@@ -7,13 +7,9 @@
 [![Deploy to GitHub Pages](https://github.com/StefanRiese/skadis-generator/actions/workflows/deploy.yml/badge.svg)](https://github.com/StefanRiese/skadis-generator/actions/workflows/deploy.yml)
 [![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-d9661a?logo=github)](https://stefanriese.github.io/skadis-generator/)
 [![Version](https://img.shields.io/github/package-json/v/StefanRiese/skadis-generator)](CHANGELOG.md)
-[![Last commit](https://img.shields.io/github/last-commit/StefanRiese/skadis-generator)](https://github.com/StefanRiese/skadis-generator/commits/main)
-[![Issues](https://img.shields.io/github/issues/StefanRiese/skadis-generator)](https://github.com/StefanRiese/skadis-generator/issues)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Parts: CC BY 4.0](https://img.shields.io/badge/clip%20parts-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
-![Made for](https://img.shields.io/badge/made%20for-IKEA%20SK%C3%85DIS-0058A3)
-![Output](https://img.shields.io/badge/output-STEP%20%7C%20STL%20%7C%203MF-lightgrey)
-![Built with](https://img.shields.io/badge/built%20with-replicad%20%2B%20three.js-555)
+[![Donate: PayPal](https://img.shields.io/badge/donate-PayPal-00457C?logo=paypal)](https://www.paypal.com/paypalme/stefanriese)
 
 A parametric box, tool holder plate and hook rail for the IKEA SKÅDIS pegboard that runs in your browser.
 You set the size, see a 3D preview, and download STEP, STL or a print-ready 3MF. All of them hang on
