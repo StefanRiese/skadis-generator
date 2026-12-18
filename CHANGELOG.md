@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Added
 
 - Tool holder: pods can be rings built up on top of the plate (new default pod style, with
@@ -223,7 +225,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...v0.7.1
