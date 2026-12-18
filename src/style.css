@@ -63,8 +63,16 @@ button.primary { width: 100%; background: var(--accent); border-color: var(--acc
 .actions button { flex: 1; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 
-footer { font-size: 0.75rem; color: var(--muted); margin-top: 16px; padding-bottom: 12px; }
-footer a { color: inherit; }
+/* links and credits in the lower right corner of the 3D view */
+#links {
+  position: fixed; right: 12px; bottom: 12px; max-width: min(540px, calc(100% - 384px));
+  padding: 6px 10px; border-radius: 6px; text-align: right;
+  font-size: 0.75rem; line-height: 1.4; color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line);
+}
+#links p { margin: 0; }
+#links a { color: inherit; }
+#links a:hover { color: var(--accent); }
 
 #viewer { position: relative; flex: 1; min-width: 0; height: 100%; }
 #viewer canvas { display: block; }
@@ -86,6 +94,9 @@ footer a { color: inherit; }
   body { flex-direction: column-reverse; height: auto; }
   #panel { width: 100%; height: auto; border-right: none; border-top: 1px solid var(--line); }
   #viewer { height: 60vh; flex: none; }
+  /* below the settings, at the end of the page */
+  #links { position: static; order: -1; max-width: none; margin: 0; border: none; border-radius: 0;
+    border-top: 1px solid var(--line); text-align: left; padding: 12px 20px 20px; background: var(--panel); }
 }
 
 h1 { display: flex; align-items: center; gap: 10px; }

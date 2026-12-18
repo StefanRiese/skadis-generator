@@ -4,6 +4,7 @@ import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
 import { HOOK_PARAMS, HOOK_DEFAULTS } from "./hooks.js";
 import { PRESETS } from "./presets.js";
+import { version } from "../package.json";
 
 // ------------------------------------------------------------ worker RPC
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -460,6 +461,7 @@ function showBoard(on) {
 boardToggle.addEventListener("change", (e) => showBoard(e.target.checked));
 
 // ------------------------------------------------------------ build loop
+document.getElementById("version").textContent = `v${version}`;
 const status = document.getElementById("status");
 const exportButtons = [...document.querySelectorAll("[data-export]")];
 const setStatus = (text, cls = "") => { status.textContent = text; status.className = cls; };
