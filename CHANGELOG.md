@@ -9,7 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Links and credits sit in the lower right corner of the 3D view: source on GitHub, changelog
-  with the version, the author's GitHub profile, the T-clip credit and replicad. On narrow
+  with the version, the author's GitHub profile and the T-clip credit. On narrow
   screens they are the footer of the page.
 
 ## [0.11.0] - 2026-12-18
