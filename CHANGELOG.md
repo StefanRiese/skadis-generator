@@ -15,6 +15,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
   screwdriver set in rings.
 - Tests build every box and tool holder preset.
 
+### Changed
+
+- Renamed to Skadis Generator (repository `skadis-generator`), as it makes more than boxes.
+  The page is now at https://stefanriese.github.io/skadis-generator/; the old address forwards
+  there, design links included.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added
@@ -234,15 +240,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.1...v0.8.0
-[0.7.1]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.7.0...v0.7.1
-[0.7.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/StefanRiese/skadis-box-generator/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/StefanRiese/skadis-box-generator/releases/tag/v0.1.0
+[Unreleased]: https://github.com/StefanRiese/skadis-generator/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/StefanRiese/skadis-generator/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/StefanRiese/skadis-generator/releases/tag/v0.1.0

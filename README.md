@@ -1,14 +1,14 @@
 <p align="center">
-  <a href="https://stefanriese.github.io/skadis-box-generator/"><img src="public/logo.svg" alt="Skadis Box Generator logo" width="120" height="120"></a>
+  <a href="https://stefanriese.github.io/skadis-generator/"><img src="public/logo.svg" alt="Skadis Generator logo" width="120" height="120"></a>
 </p>
 
-# Skadis Box Generator
+# Skadis Generator
 
-[![Deploy to GitHub Pages](https://github.com/StefanRiese/skadis-box-generator/actions/workflows/deploy.yml/badge.svg)](https://github.com/StefanRiese/skadis-box-generator/actions/workflows/deploy.yml)
-[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-d9661a?logo=github)](https://stefanriese.github.io/skadis-box-generator/)
-[![Version](https://img.shields.io/github/package-json/v/StefanRiese/skadis-box-generator)](CHANGELOG.md)
-[![Last commit](https://img.shields.io/github/last-commit/StefanRiese/skadis-box-generator)](https://github.com/StefanRiese/skadis-box-generator/commits/main)
-[![Issues](https://img.shields.io/github/issues/StefanRiese/skadis-box-generator)](https://github.com/StefanRiese/skadis-box-generator/issues)
+[![Deploy to GitHub Pages](https://github.com/StefanRiese/skadis-generator/actions/workflows/deploy.yml/badge.svg)](https://github.com/StefanRiese/skadis-generator/actions/workflows/deploy.yml)
+[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-d9661a?logo=github)](https://stefanriese.github.io/skadis-generator/)
+[![Version](https://img.shields.io/github/package-json/v/StefanRiese/skadis-generator)](CHANGELOG.md)
+[![Last commit](https://img.shields.io/github/last-commit/StefanRiese/skadis-generator)](https://github.com/StefanRiese/skadis-generator/commits/main)
+[![Issues](https://img.shields.io/github/issues/StefanRiese/skadis-generator)](https://github.com/StefanRiese/skadis-generator/issues)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Parts: CC BY 4.0](https://img.shields.io/badge/clip%20parts-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 ![Made for](https://img.shields.io/badge/made%20for-IKEA%20SK%C3%85DIS-0058A3)
@@ -19,13 +19,13 @@ A parametric box, tool holder plate and hook rail for the IKEA SKÅDIS pegboard 
 You set the size, see a 3D preview, and download STEP, STL or a print-ready 3MF. All of them hang on
 twist T-clips that sit in clip seats at the back.
 
-**Live:** https://stefanriese.github.io/skadis-box-generator/
+**Live:** https://stefanriese.github.io/skadis-generator/
 
 | | Light mode | Dark mode |
 |---|---|---|
-| **Box** | [![Screenshot in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-box-generator/) | [![Screenshot of the box in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-box-generator/) |
-| **Tool holder** | [![Screenshot in light mode: list of tools on the left, 3D preview of a tool holder plate with ring pods around the holes, ribs, a closed back and three T-clips on the right](docs/screenshot-holder.png)](https://stefanriese.github.io/skadis-box-generator/#kind=holder&same=0&layout=1&pod_depth=10) | [![Screenshot of the tool holder in dark mode](docs/screenshot-holder-dark.png)](https://stefanriese.github.io/skadis-box-generator/#kind=holder&same=0&layout=1&pod_depth=10) |
-| **Hook rail** | [![Screenshot in light mode: hook list with lanyard, tape measure and scissors on the left, 3D preview of a hook rail with five hooks of different lengths and three T-clips on the right](docs/screenshot-hooks.png)](https://stefanriese.github.io/skadis-box-generator/#kind=hooks&same=0) | [![Screenshot of the hook rail in dark mode](docs/screenshot-hooks-dark.png)](https://stefanriese.github.io/skadis-box-generator/#kind=hooks&same=0) |
+| **Box** | [![Screenshot in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-generator/) | [![Screenshot of the box in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-generator/) |
+| **Tool holder** | [![Screenshot in light mode: list of tools on the left, 3D preview of a tool holder plate with ring pods around the holes, ribs, a closed back and three T-clips on the right](docs/screenshot-holder.png)](https://stefanriese.github.io/skadis-generator/#kind=holder&same=0&layout=1&pod_depth=10) | [![Screenshot of the tool holder in dark mode](docs/screenshot-holder-dark.png)](https://stefanriese.github.io/skadis-generator/#kind=holder&same=0&layout=1&pod_depth=10) |
+| **Hook rail** | [![Screenshot in light mode: hook list with lanyard, tape measure and scissors on the left, 3D preview of a hook rail with five hooks of different lengths and three T-clips on the right](docs/screenshot-hooks.png)](https://stefanriese.github.io/skadis-generator/#kind=hooks&same=0) | [![Screenshot of the hook rail in dark mode](docs/screenshot-hooks-dark.png)](https://stefanriese.github.io/skadis-generator/#kind=hooks&same=0) |
 
 The page follows your system's light or dark setting.
 

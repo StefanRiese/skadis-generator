@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
-  <title id="t">Skadis Box Generator</title>
+  <title id="t">Skadis Generator</title>
   <!-- clip seat tab -->
   <path fill="#a84a0e" d="M19 15a13 13 0 0 1 26 0v12H19z"/>
   <!-- T-clip handle in the seat, turned to the locked (horizontal) position -->
