@@ -42,8 +42,8 @@ export const HOOK_PARAMS = [
     hint: "Between the arm and the rail" },
   { group: "Hook shape", key: "side_fillet", label: "Side fillets", value: 4, min: 0, max: 20, step: 0.5,
     hint: "Both sides of the arm where it meets the rail; 0 = none" },
-  { group: "Rail", key: "height", label: "Height", value: 40, min: 10, max: 200, step: 1,
-    hint: "Raised automatically when the clip seats need more. The rail is as thick as the clip seats (5.4)" },
+  { group: "Rail", key: "height", label: "Height", value: 0, min: 0, max: 200, step: 1,
+    hint: "0 = just above the hooks; the clip seats sit on rounded tabs above it. As tall as the seats or more: one plain plate. The rail is as thick as the clip seats (5.4)" },
   { group: "Rail", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5 },
   { group: "Rail", key: "edge", label: "Edge margin", value: 3, min: 0, max: 50, step: 0.5,
     hint: "From the outer hooks (with their side fillets) to the ends of the rail" },
@@ -96,7 +96,10 @@ export function hookLayout(P) {
   const topFillet = Math.min(P.top_fillet, ...hooks.map((h) => Math.max(h.l - Math.min(P.tip_thickness, h.l / 2) - 2, 0)));
   // seat center above the arms and their top fillet, out of the T-clip's way
   const zc = P.arm + topFillet + Math.max(P.clip_height, CLIP_R + P.clearance);
-  const height = Math.max(P.height, zc + CLIP_R);
+  // rail below the seats: at least up to the top fillets of the hooks
+  const minBase = P.arm + topFillet + 2;
+  if (P.height > 0 && P.height < minBase) warnings.push("rail height raised to fit the hooks");
+  const base = Math.max(P.height, minBase);
   const ns = Math.max(1, Math.floor((width - 2 * CLIP_R) / P.clip_spacing) + 1);
   const count = P.clip_count > 0 ? Math.round(P.clip_count) : ns;
   const seats = Array.from({ length: count }, (_, i) => ({
@@ -104,11 +107,12 @@ export function hookLayout(P) {
     printed: !((P.clip_skip >> i) & 1),
   }));
   if (!seats.some((s) => s.printed)) warnings.push("no clip seat is printed");
+  const height = seats.some((s) => s.printed) ? Math.max(base, zc + CLIP_R) : base;
   seats.forEach((s, i) => {
     if (s.printed && Math.abs(s.x) + CLIP_R > width / 2 + 0.01) warnings.push(`clip seat ${i + 1} sticks out past the rail`);
   });
   const depth = CLIP_T + Math.max(...placed.map((h) => h.l), 0);
-  return { hooks: placed, width, height, depth, zc, seats, side, topFillet, warnings };
+  return { hooks: placed, width, height, base, depth, zc, seats, side, topFillet, warnings };
 }
 
 /** Clip seats that get printed, as [x, y, z] like clipPositions() of the box. */
@@ -177,23 +181,71 @@ function buildHook(rc, P, h, L, side) {
   return hook;
 }
 
+/**
+ * Rail outline seen from the front (x, z): a strip of height L.base behind the
+ * hooks, and above it a tab under each printed clip seat with a round top (like
+ * the tab of the box). Tabs closer to each other than two roundings are joined
+ * into one with a flat top. Between the tabs and at the rail ends the strip has
+ * the same rounded corners; a short end gets smaller roundings that fit, a tab
+ * (almost) at the end runs flush with it.
+ */
+export function railOutline(rc, L, cornerRadius, printed) {
+  const { width: w, base: hb, zc } = L;
+  const R = CLIP_R, top = zc + R;
+  let r = Math.max(Math.min(cornerRadius, w / 2 - 0.01, L.height / 2 - 0.01), 0);
+  if (!printed.length || hb >= top) {
+    const face = rc.drawRectangle(w, L.height).translate(0, L.height / 2);
+    return r > 0 ? face.fillet(r) : face;
+  }
+  // the strip is low: both its corners must fit in its height
+  r = Math.min(r, hb / 2 - 0.01);
+  const near = 2 * r + 2;
+  // groups of seats as [left, right, first x, last x], left to right in x
+  const groups = [];
+  for (const x of printed.map((s) => s.x).sort((a, b) => a - b)) {
+    const g = groups.at(-1);
+    if (g && x - R - g[1] < near) { g[1] = x + R; g[3] = x; } else groups.push([x - R, x + R, x, x]);
+  }
+  const box = (x0, x1, z0, z1) => rc.drawRectangle(x1 - x0, z1 - z0).translate((x0 + x1) / 2, (z0 + z1) / 2);
+  const corners = [[-w / 2, 0, r], [w / 2, 0, r]]; // [x, z, radius]
+  let face = box(-w / 2, w / 2, 0, hb);
+  for (const [i, g] of groups.entries()) {
+    let [x0, x1] = [g[0], g[1]];
+    for (const [side, end, gap] of [[0, -w / 2, g[0] + w / 2], [1, w / 2, w / 2 - g[1]]]) {
+      const outer = side === 0 ? i === 0 : i === groups.length - 1;
+      if (!outer) { corners.push([g[side], hb, r]); continue; }
+      if (gap < 1) {
+        // flush with the rail end
+        if (side === 0) x0 = Math.min(x0, end); else x1 = Math.max(x1, end);
+      } else {
+        const rr = Math.min(r, gap / 2 - 0.01);
+        corners.push([g[side], hb, rr], [end, hb, rr]);
+      }
+    }
+    face = face.fuse(box(x0, x1, 0, zc));
+    if (g[3] > g[2]) face = face.fuse(box(g[2], g[3], zc - 1, top));
+    for (const x of new Set([g[2], g[3]])) face = face.fuse(rc.drawCircle(R).translate(x, zc));
+  }
+  // round the corners, grouped by radius
+  for (const rad of new Set(corners.map((c) => c[2]))) {
+    if (rad > 0.05) face = face.fillet(rad, (c) => c.inList(corners.filter((k) => k[2] === rad).map(([x, z]) => [x, z])));
+  }
+  return face;
+}
+
 /** Build the hook rail. Returns { rail, shell, warnings, layout }. */
 export function buildHookRail(rc, P, seat, { fuseSeats = true } = {}) {
   const L = hookLayout(P);
   const warnings = [...L.warnings];
-  const { width: w, height: H, zc, side } = L;
+  const { width: w, zc, side } = L;
   const T = CLIP_T, hw = P.hook_width;
 
-  // rail against the board, corners rounded as seen from the front
-  const r = Math.min(P.corner_radius, w / 2 - 0.01, H / 2 - 0.01);
-  let face = rc.drawRectangle(w, H).translate(0, H / 2);
-  if (r > 0) face = face.fillet(r);
-  let body = face.sketchOnPlane("XZ").extrude(T);
+  const printed = L.seats.filter((q) => q.printed);
+  let body = railOutline(rc, L, P.corner_radius, printed).sketchOnPlane("XZ").extrude(T);
   {
     const [[, ya], [, yb]] = body.boundingBox.bounds;
     body = body.translate(0, -Math.min(ya, yb), 0);
   }
-  const printed = L.seats.filter((q) => q.printed);
   // opening where a clip seat is printed (the seat fills it)
   body = booleanAll(rc, body, printed.map((s) => rc.makeCylinder(CLIP_R, T + 2, [s.x, -1, zc], [0, 1, 0])), "cut");
 

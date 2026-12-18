@@ -33,8 +33,11 @@ const CASES = [
   ["tight spacing", { count: 8, spacing: 12, hook_width: 6 }],
   ["wide rail, 2 seats, first not printed", { width: 200, clip_count: 2, clip_skip: 1 }],
   ["square corners, tall rail", { corner_radius: 0, height: 60 }],
-  ["seat at the rounded corner", { count: 2, edge: 0, corner_radius: 8, clip_count: 1, height: 10 }],
+  ["seat at the rounded corner", { count: 2, edge: 0, corner_radius: 8, clip_count: 1 }],
   ["no edge margin", { edge: 0 }],
+  ["tabs joined (big corner radius)", { width: 200, clip_count: 3, corner_radius: 8 }],
+  ["rail at seat height (plain plate)", { height: 39 }],
+  ["rail lower than the hooks need", { height: 5 }],
   ...PRESETS.hooks.map((p) => [`preset: ${p.name}`, p.values]),
 ];
 

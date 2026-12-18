@@ -48,7 +48,8 @@ pods (pockets in a thicker plate) can hold the thick ends.
 scissors). Each hook is an arm straight out from the rail with a raised tip that keeps the loop
 on, joined to the rail with fillets on top and at both sides. All hooks the same or each with its
 own length and tip height. The arms sit at the bottom of the rail, so it prints as it hangs,
-without supports.
+without supports. The rail is only as tall as the hooks need; the clip seats sit on rounded tabs
+above it, like the tab of the box.
 
 All of them hang on one or more T-clips on the 40 mm SKÅDIS pitch and stay clear of the clips.
 You choose which seat positions get printed.

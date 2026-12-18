@@ -162,7 +162,7 @@ function seatsEditor(p, value, onChange) {
   const render = (n) => {
     row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
       `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
-      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${{ holder: "; the back wall stays closed there", hooks: "; the rail stays closed there" }[kind] ?? ""}</div>`;
+      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${{ holder: "; the back wall stays closed there", hooks: "; it gets no tab" }[kind] ?? ""}</div>`;
     row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       skip ^= 1 << Number(b.dataset.i);
       render(n);
