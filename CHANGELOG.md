@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
 ### Added
 
 - Box: dividers split each box into compartments, across and front to back (evenly spaced),
@@ -242,7 +244,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-generator/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-generator/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.7.1...v0.8.0
