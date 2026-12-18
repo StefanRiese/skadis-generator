@@ -33,6 +33,10 @@ const CASES = [
   ["tall back", { rib_height: 60, clip_count: 3, clip_skip: 2 }],
   ["no ribs, no back wall", { rib_height: 0 }],
   ["low ribs", { rib_height: 10 }],
+  ["big front corners", { corner_radius: 12 }],
+  ["negative gap, ring pods", { gap: -6, pod_depth: 10 }],
+  ["negative gap, compact mixed, pockets", { same: 0, layout: 1, gap: -4, thickness: 8, pod_depth: 5, pod_style: 0 }],
+  ["gap limited by the shaft holes", { same: 0, gap: -10, objects: "A:6:10:4;B:4:9:2" }],
 ];
 
 let failed = false;
@@ -63,11 +67,23 @@ for (const [name, over] of CASES) {
   if (Math.abs(y1 - y0 - L.depth) > 0.05 || Math.abs(y0) > 0.05) fail(`depth ${(y1 - y0).toFixed(2)} != layout ${L.depth.toFixed(2)}`);
   if (!new OC.BRepCheck_Analyzer(holder.wrapped, true, false).IsValid()) fail("shape not valid");
   if (holder.solids.length !== 1) fail(`${holder.solids.length} solids instead of 1`);
+  // ribs end before the front edge and the rounded front corners
+  if (L.ribT > 0) {
+    const rf = Math.min(P.corner_radius, L.width / 2 - 0.01, L.depth - 0.01);
+    const y0 = L.depth - Math.max(P.edge, rf + 1) + 0.01;
+    for (const sx of [-1, 1]) {
+      const zone = rc.makeBox([sx * L.width / 2, y0, P.thickness + 0.01], [sx * (L.width / 2 - L.ribT), L.depth + 1, P.thickness + P.rib_height + 1]);
+      const v = rc.measureVolume(holder.intersect(zone));
+      if (v > 0.01) fail(`rib reaches ${v.toFixed(2)} mm³ into the front edge zone`);
+    }
+  }
   // thick ends: pairwise gap, inside the plate, in front of the T-clip
   L.pts.forEach((p, i) => {
     L.pts.slice(i + 1).forEach((q) => {
       const g = Math.hypot(p.x - q.x, p.y - q.y) - (p.D + q.D) / 2;
-      if (g < P.gap - 0.01) fail(`thick ends ${p.label}/${q.label} only ${g.toFixed(2)} apart`);
+      if (g < Math.max(P.gap, L.gap) - 0.01) fail(`thick ends ${p.label}/${q.label} only ${g.toFixed(2)} apart`);
+      const h = Math.hypot(p.x - q.x, p.y - q.y) - (p.d + q.d) / 2 - P.hole_clearance;
+      if (h < 1.2 - 0.01) fail(`shaft holes ${p.label}/${q.label} only ${h.toFixed(2)} apart`);
     });
     if (p.y - p.D / 2 < 8.9 + P.clearance - 0.01) fail(`${p.label} too close to the board`);
     if (Math.abs(p.x) + p.D / 2 > L.width / 2 - L.ribT + 0.01) fail(`${p.label} reaches into a rib`);

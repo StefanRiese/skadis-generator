@@ -50,7 +50,8 @@ export const HOLDER_PARAMS = [
     hint: "Ring: built up on top of the plate. Pocket: cut into the plate (max depth = thickness − 1.2)" },
   { group: "Plate", key: "ring_wall", label: "Ring wall", value: 1.6, min: 0.8, max: 10, step: 0.2,
     when: (P) => P.pod_depth > 0 && isRing(P) },
-  { group: "Plate", key: "gap", label: "Gap between heads", value: 3, min: 0, max: 30, step: 0.5 },
+  { group: "Plate", key: "gap", label: "Gap between heads", value: 3, min: -20, max: 30, step: 0.5,
+    hint: "Negative: the heads (pods, rings) overlap and merge; the shaft holes keep at least 1.2 mm between them" },
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
   { group: "Ribs and back wall", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
@@ -208,7 +209,7 @@ function compress(pts, gap, yb, ymax) {
     const W = (lo + hi) / 2;
     let got = null;
     // if it jams, shake the start a little and try again
-    for (let a = 0; a < 4 && !got; a++) got = settle(best, W, gap, yb, ymax, iters, rand, a * gap * 0.8);
+    for (let a = 0; a < 4 && !got; a++) got = settle(best, W, gap, yb, ymax, iters, rand, a * Math.max(Math.abs(gap), 1) * 0.8);
     if (got) { best = got; hi = span(got); } else lo = W;
   }
   return best;
@@ -287,11 +288,23 @@ function computeLayout(P) {
   // a ring around the thick end takes room on the plate: lay out by its outside
   const ring = P.pod_depth > 0 && isRing(P) ? P.hole_clearance / 2 + P.ring_wall : 0;
   const objs = objs0.map((o) => ({ ...o, head: o.D, D: o.D + 2 * ring }));
+  // a negative gap lets the heads overlap, but no further than the shaft holes
+  // allow: between the holes of two neighbours stays a wall of 1.2 mm
+  let gap = P.gap;
+  if (gap < 0 && objs.length > 1) {
+    const hole = (o) => (o.d + P.hole_clearance) / 2;
+    const least = Math.max(...objs.flatMap((a, i) => objs.slice(i + 1).map((b) =>
+      hole(a) + hole(b) + 1.2 - a.D / 2 - b.D / 2)));
+    if (gap < least) {
+      gap = least;
+      warnings.push(`gap limited to ${least.toFixed(1)} so the shaft holes stay apart`);
+    }
+  }
   let pts;
   if (isGrid(P)) {
-    pts = layoutGrid(objs, P.cols, P.gap, yb);
+    pts = layoutGrid(objs, P.cols, gap, yb);
   } else {
-    const r = layoutCompact(objs, P.gap, yb, P.max_depth - P.edge);
+    const r = layoutCompact(objs, gap, yb, P.max_depth - P.edge);
     if (r.tooDeep) warnings.push("an object is too big for the max depth");
     pts = r.pts;
   }
@@ -333,7 +346,7 @@ function computeLayout(P) {
     pod = Math.min(P.pod_depth, Math.max(P.thickness - 1.2, 0));
     if (pod < P.pod_depth) warnings.push("pod depth limited to thickness − 1.2");
   }
-  return { pts, width, depth, seats, zc, pod, ring: ring > 0, ribT, warnings };
+  return { pts, width, depth, seats, zc, pod, ring: ring > 0, ribT, gap, warnings };
 }
 
 /** Clip seats that get printed, as [x, y, z] like clipPositions() of the box. */
@@ -360,7 +373,9 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
   // wall, then sloping down to the front
   if (ribT > 0 && P.rib_height > 0) {
     const bw = CLIP_T;
-    const len = Math.max(d - P.edge, bw + 5);
+    // end before the front edge: at least the edge margin, and in front of
+    // the rounded front corners with 1 mm to spare
+    const len = Math.max(d - Math.max(P.edge, rf + 1), bw + 5);
     for (const x of [-w / 2, w / 2 - ribT]) {
       let pen = rc.draw([0, T - 0.5]).lineTo([0, T + P.rib_height]);
       pen = pen.lineTo([bw, T + P.rib_height]);

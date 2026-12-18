@@ -11,12 +11,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Tool holder: pods can be rings built up on top of the plate (new default pod style, with
   a ring wall setting) or pockets cut into the plate as before. The layout keeps the gap
   between the rings.
+- Tool holder: the gap between heads can be negative, so heads (pods, rings) overlap and
+  merge. It is limited so at least 1.2 mm stays between the shaft holes.
 - The page remembers the last design of each kind (box, tool holder, hook rail) and which kind
   was open, in the browser's local storage; opening the page without a link continues there.
   A shared link still wins. "Reset to defaults" resets the open kind.
 
 ### Changed
 
+- Tool holder: the ribs end before the front edge, also in front of large rounded front corners.
 - Hook rail: the rail is 20 mm tall by default (0 = only as tall as the hooks need), and each clip seat
   sits on a tab with a round top above it, like the box. Tabs close together are joined with a
   flat top; the corners between the tabs and at the rail ends are rounded alike. A rail height
