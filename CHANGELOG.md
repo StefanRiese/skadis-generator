@@ -20,6 +20,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Renamed to Skadis Generator (repository `skadis-generator`), as it makes more than boxes.
   The page is now at https://stefanriese.github.io/skadis-generator/; the old address forwards
   there, design links included.
+- New icon: a pegboard tile with the SKÅDIS slots and a locked T-clip, for all kinds of parts
+  rather than the box only.
 
 ## [0.10.0] - 2026-12-18
 

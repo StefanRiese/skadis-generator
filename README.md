@@ -23,7 +23,7 @@ twist T-clips that sit in clip seats at the back.
 
 | | Light mode | Dark mode |
 |---|---|---|
-| **Box** | [![Screenshot in light mode: parameter panel on the left, 3D preview of a box with the T-clip on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-generator/) | [![Screenshot of the box in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-generator/) |
+| **Box** | [![Screenshot in light mode: parameter panel on the left, 3D preview of a sorting box with 3 × 2 compartments and two T-clips on the right](docs/screenshot.png)](https://stefanriese.github.io/skadis-generator/#width=90&depth=60&slot=0&div_x=3&div_y=2) | [![Screenshot of the box in dark mode](docs/screenshot-dark.png)](https://stefanriese.github.io/skadis-generator/#width=90&depth=60&slot=0&div_x=3&div_y=2) |
 | **Tool holder** | [![Screenshot in light mode: list of tools on the left, 3D preview of a tool holder plate with ring pods around the holes, ribs, a closed back and three T-clips on the right](docs/screenshot-holder.png)](https://stefanriese.github.io/skadis-generator/#kind=holder&same=0&layout=1&pod_depth=10) | [![Screenshot of the tool holder in dark mode](docs/screenshot-holder-dark.png)](https://stefanriese.github.io/skadis-generator/#kind=holder&same=0&layout=1&pod_depth=10) |
 | **Hook rail** | [![Screenshot in light mode: hook list with lanyard, tape measure and scissors on the left, 3D preview of a hook rail with five hooks of different lengths and three T-clips on the right](docs/screenshot-hooks.png)](https://stefanriese.github.io/skadis-generator/#kind=hooks&same=0) | [![Screenshot of the hook rail in dark mode](docs/screenshot-hooks-dark.png)](https://stefanriese.github.io/skadis-generator/#kind=hooks&same=0) |
 
