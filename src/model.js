@@ -55,7 +55,7 @@ export const PARAMS = [
   { group: "Walls", key: "pad_fillet", label: "Pad rounding", value: 3, min: 0, max: 7, step: 0.5,
     hint: "Inner corner between a box and the pad behind it" },
   { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
-  { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 30, min: 0, max: 290, step: 1 },
+  { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 20, min: 0, max: 290, step: 1 },
   { group: "Front slot", key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
     hint: "Positive = to the right, seen from the front" },
   { group: "Front slot", key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },

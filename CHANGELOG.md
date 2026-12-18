@@ -14,6 +14,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Hook rail defaults: hook length 30 mm; tip height, hook width and arm thickness 5 mm; the
+  scissors hook in the individual list is 40 mm long (no warning with the thinner arm).
+- Box default: front slot depth from rim 20 mm.
 - Faster tests and deploys: the test files run in parallel, and the T-clip clearance is measured
   only near the clip and against all tool heads at once (about 9.5 → 3 minutes locally).
 - Tool holder and hook rail tests: the T-clip may pass the back wall / rail with the play it has
