@@ -11,6 +11,8 @@ const LAYOUT = [{ v: 0, label: "Grid" }, { v: 1, label: "Compact" }];
 const SIZES = [{ v: 1, label: "Same size" }, { v: 0, label: "Individual" }];
 const isGrid = (P) => !P.layout;
 const isSame = (P) => !!P.same;
+const POD_STYLES = [{ v: 1, label: "Ring" }, { v: 0, label: "Pocket" }];
+const isRing = (P) => !!P.pod_style;
 
 // Same structure as the box (model.js): what is held, how it is laid out,
 // then (under More settings) the body and the clip seats.
@@ -42,7 +44,12 @@ export const HOLDER_PARAMS = [
   { group: "Plate", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5,
     hint: "The two front corners" },
   { group: "Plate", key: "pod_depth", label: "Pod depth", value: 0, min: 0, max: 40, step: 0.5,
-    hint: "Pocket of head Ø for the thick end (0 = flat plate, max = thickness − 1.2)" },
+    hint: "Pod of head Ø that holds the thick end (0 = none)" },
+  { group: "Plate", key: "pod_style", label: "Pod style", type: "choice", options: POD_STYLES, value: 1,
+    when: (P) => P.pod_depth > 0,
+    hint: "Ring: built up on top of the plate. Pocket: cut into the plate (max depth = thickness − 1.2)" },
+  { group: "Plate", key: "ring_wall", label: "Ring wall", value: 1.6, min: 0.8, max: 10, step: 0.2,
+    when: (P) => P.pod_depth > 0 && isRing(P) },
   { group: "Plate", key: "gap", label: "Gap between heads", value: 3, min: 0, max: 30, step: 0.5 },
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
@@ -271,12 +278,15 @@ export function holderLayout(P) {
 function computeLayout(P) {
   const warnings = [];
   const yb = TCLIP_FRONT + P.clearance; // thick ends stay in front of the T-clip handle
-  const objs = objectList(P);
-  if (!objs.length) warnings.push("no objects");
-  for (const o of objs) {
+  const objs0 = objectList(P);
+  if (!objs0.length) warnings.push("no objects");
+  for (const o of objs0) {
     if (o.d + P.hole_clearance >= o.D) warnings.push(`${o.label}: head Ø must be larger than shaft Ø + clearance`);
   }
   const ribT = P.rib_height > 0 ? P.rib_thickness : 0;
+  // a ring around the thick end takes room on the plate: lay out by its outside
+  const ring = P.pod_depth > 0 && isRing(P) ? P.hole_clearance / 2 + P.ring_wall : 0;
+  const objs = objs0.map((o) => ({ ...o, head: o.D, D: o.D + 2 * ring }));
   let pts;
   if (isGrid(P)) {
     pts = layoutGrid(objs, P.cols, P.gap, yb);
@@ -318,9 +328,12 @@ function computeLayout(P) {
       warnings.push(`clip ${i + 1} is cut out of the rib`);
     }
   });
-  const pod = Math.min(P.pod_depth, Math.max(P.thickness - 1.2, 0));
-  if (pod < P.pod_depth) warnings.push("pod depth limited to thickness − 1.2");
-  return { pts, width, depth, seats, zc, pod, ribT, warnings };
+  let pod = P.pod_depth;
+  if (!ring) {
+    pod = Math.min(P.pod_depth, Math.max(P.thickness - 1.2, 0));
+    if (pod < P.pod_depth) warnings.push("pod depth limited to thickness − 1.2");
+  }
+  return { pts, width, depth, seats, zc, pod, ring: ring > 0, ribT, warnings };
 }
 
 /** Clip seats that get printed, as [x, y, z] like clipPositions() of the box. */
@@ -364,10 +377,15 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
     }
   }
 
-  // holes and pods, cut in one go
+  // ring pods: built up on top of the plate (p.D is the outside of the ring)
+  if (pod > 0 && L.ring && pts.length) {
+    body = booleanAll(rc, body, pts.map((p) => rc.makeCylinder(p.D / 2, pod + 0.5, [p.x, p.y, T - 0.5], [0, 0, 1])));
+  }
+  // holes and pods, cut in one go; a pocket goes into the plate, a ring is open on top
+  const pz = L.ring ? T : T - pod;
   body = booleanAll(rc, body, pts.flatMap((p) => [
-    rc.makeCylinder((p.d + P.hole_clearance) / 2, T + 2, [p.x, p.y, -1], [0, 0, 1]),
-    ...(pod > 0 ? [rc.makeCylinder((p.D + P.hole_clearance) / 2, pod + 1, [p.x, p.y, T - pod], [0, 0, 1])] : []),
+    rc.makeCylinder((p.d + P.hole_clearance) / 2, T + pod + 2, [p.x, p.y, -1], [0, 0, 1]),
+    ...(pod > 0 ? [rc.makeCylinder((p.head + P.hole_clearance) / 2, T + pod + 1 - pz, [p.x, p.y, pz], [0, 0, 1])] : []),
   ]), "cut");
 
   // closed back across the full width, as high as the ribs; open only

@@ -8,6 +8,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Tool holder: pods can be rings built up on top of the plate (new default pod style, with
+  a ring wall setting) or pockets cut into the plate as before. The layout keeps the gap
+  between the rings.
 - The page remembers the last design of each kind (box, tool holder, hook rail) and which kind
   was open, in the browser's local storage; opening the page without a link continues there.
   A shared link still wins. "Reset to defaults" resets the open kind.

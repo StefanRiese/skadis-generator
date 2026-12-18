@@ -42,7 +42,7 @@ all the same size or each with its own width, depth and height.
 goes through a hole, the thick end rests on top. Define each tool by two diameters (shaft and
 thick end), all the same or as a list. Place them in a grid or let the generator pack them as
 narrow as possible on the wall. The back is closed and ribs at both ends keep the plate stiff;
-pods (pockets in a thicker plate) can hold the thick ends.
+pods can hold the thick ends: rings built up on top of the plate, or pockets in a thicker plate.
 
 **Hook rail** – a row of hooks for tools with a string or a loop (lanyards, tape measures,
 scissors). Each hook is an arm straight out from the rail with a raised tip that keeps the loop

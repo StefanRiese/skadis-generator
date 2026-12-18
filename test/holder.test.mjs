@@ -23,7 +23,9 @@ const tclip = await load("t-clip.step");
 const CASES = [
   ["default grid 4x2", {}],
   ["compact 8, depth 100", { layout: 1, max_depth: 100 }],
-  ["individual grid, pods", { same: 0, thickness: 12, pod_depth: 6 }],
+  ["individual grid, pocket pods", { same: 0, thickness: 12, pod_depth: 6, pod_style: 0 }],
+  ["ring pods", { pod_depth: 8 }],
+  ["individual compact, tall ring pods", { same: 0, layout: 1, pod_depth: 20, ring_wall: 2.4 }],
   ["individual compact", { same: 0, layout: 1 }],
   ["3 seats, middle not printed", { cols: 5, clip_count: 3, clip_skip: 2 }],
   ["seat under the rib", { cols: 2, rows: 1, clip_count: 2, clip_shift: 20 }],
@@ -75,7 +77,7 @@ for (const [name, over] of CASES) {
   // The back wall is flush with the front of the clip seats, so the handle may pass it with the
   // play it has to its own seat (TCLIP_PLAY); the T-clip touches the seat itself, which locks it.
   const heads = L.pts.length
-    ? rc.makeCompound(L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, P.thickness - L.pod], [0, 0, 1])))
+    ? rc.makeCompound(L.pts.map((p) => rc.makeCylinder(p.D / 2, 60, [p.x, p.y, L.ring ? P.thickness : P.thickness - L.pod], [0, 0, 1])))
     : null;
   for (const [i, s] of L.seats.entries()) {
     if (!s.printed) continue; // left-out positions are closed by the back wall
