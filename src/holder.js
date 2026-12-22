@@ -14,6 +14,13 @@ const isSame = (P) => !!P.same;
 const POD_STYLES = [{ v: 1, label: "Ring" }, { v: 0, label: "Pocket" }];
 const isRing = (P) => !!P.pod_style;
 
+/** Ribs and back wall, the same for the tool holder and the plier rack. */
+export const RIB_PARAMS = [
+  { group: "Ribs and back wall", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
+    hint: "Closed back wall and ribs at the left and right end, on top of the plate (0 = none). The back wall is as thick as the clip seats (5.4), flush with them" },
+  { group: "Ribs and back wall", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
+];
+
 // Same structure as the box (model.js): what is held, how it is laid out,
 // then (under More settings) the body and the clip seats.
 export const HOLDER_PARAMS = [
@@ -54,9 +61,7 @@ export const HOLDER_PARAMS = [
     hint: "Negative: the heads (pods, rings) overlap and merge; the shaft holes keep at least 1.2 mm between them" },
   { group: "Plate", key: "hole_clearance", label: "Hole clearance", value: 0.6, min: 0, max: 3, step: 0.1 },
   { group: "Plate", key: "edge", label: "Edge margin", value: 3, min: 0, max: 20, step: 0.5 },
-  { group: "Ribs and back wall", key: "rib_height", label: "Height", value: 30, min: 0, max: 150, step: 1,
-    hint: "Closed back wall and ribs at the left and right end, on top of the plate (0 = none). The back wall is as thick as the clip seats (5.4), flush with them" },
-  { group: "Ribs and back wall", key: "rib_thickness", label: "Rib thickness", value: 3, min: 1, max: 15, step: 0.5 },
+  ...RIB_PARAMS,
   ...clipParams("plate"),
 ];
 
@@ -321,6 +326,25 @@ function computeLayout(P) {
   // order of the objects) reads from left to right
   pts = pts.map((p) => ({ ...p, x: cx - p.x }));
 
+  const { seats, zc } = plateSeats(P, width, ribT, warnings);
+  let pod = P.pod_depth;
+  if (!ring) {
+    pod = Math.min(P.pod_depth, Math.max(P.thickness - 1.2, 0));
+    if (pod < P.pod_depth) warnings.push("pod depth limited to thickness − 1.2");
+  }
+  return { pts, width, depth, seats, zc, pod, ring: ring > 0, ribT, gap, warnings };
+}
+
+/** Clip seats that get printed, as [x, y, z] like clipPositions() of the box. */
+export function holderClipPositions(P) {
+  const L = holderLayout(P);
+  return L.seats.filter((s) => s.printed).map((s) => [s.x, 0, L.zc]);
+}
+
+// ---- parts shared by all plates that hang on a back wall (tool holder, plier rack)
+
+/** Clip seat positions along the back edge: { seats: [{ x, printed }], zc }. */
+export function plateSeats(P, width, ribT, warnings) {
   // clip seats on the spacing pitch; by default as many as fit between the ribs
   const inner = width - 2 * (ribT + P.clearance);
   const auto = Math.max(1, Math.floor((inner - 2 * CLIP_R) / P.clip_spacing) + 1);
@@ -341,34 +365,13 @@ function computeLayout(P) {
       warnings.push(`clip ${i + 1} is cut out of the rib`);
     }
   });
-  let pod = P.pod_depth;
-  if (!ring) {
-    pod = Math.min(P.pod_depth, Math.max(P.thickness - 1.2, 0));
-    if (pod < P.pod_depth) warnings.push("pod depth limited to thickness − 1.2");
-  }
-  return { pts, width, depth, seats, zc, pod, ring: ring > 0, ribT, gap, warnings };
+  return { seats, zc };
 }
 
-/** Clip seats that get printed, as [x, y, z] like clipPositions() of the box. */
-export function holderClipPositions(P) {
-  const L = holderLayout(P);
-  return L.seats.filter((s) => s.printed).map((s) => [s.x, 0, L.zc]);
-}
-
-/** Build the plate. Returns { holder, shell, warnings, layout }. */
-export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
-  const L = holderLayout(P);
-  const warnings = [...L.warnings];
-  const { width: w, depth: d, pts, zc, pod, ribT } = L;
+/** Add the ribs at both ends of a plate. `rf` = radius of its front corners. */
+export function addRibs(rc, body, P, L, rf) {
+  const { width: w, depth: d, zc, ribT } = L;
   const T = P.thickness;
-
-  const rf = Math.min(P.corner_radius, w / 2 - 0.01, d - 0.01);
-  let sk = rc.drawRectangle(w, d).translate(0, d / 2);
-  if (rf > 0) {
-    sk = sk.fillet(rf, (c) => c.inList([[-w / 2, d], [w / 2, d]]));
-  }
-  let body = sk.sketchOnPlane("XY").extrude(T);
-
   // ribs on top at both ends: full height up to the front face of the back
   // wall, then sloping down to the front
   if (ribT > 0 && P.rib_height > 0) {
@@ -391,6 +394,57 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
       }
     }
   }
+  return body;
+}
+
+/** Add the closed back wall, with openings for the printed clip seats. */
+export function addBackWall(rc, body, P, L) {
+  const { width: w, zc } = L;
+  const T = P.thickness;
+  // closed back across the full width, as high as the ribs; open only
+  // where a clip seat is printed (the seat fills the opening)
+  if (P.rib_height > 0) {
+    let wall = rc.makeBox([-w / 2, 0, T - 0.5], [w / 2, CLIP_T, T + P.rib_height]);
+    for (const s of L.seats.filter((q) => q.printed)) {
+      wall = wall.cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]));
+    }
+    body = body.fuse(wall);
+  }
+  return body;
+}
+
+/** Tabs and places of the printed clip seats, for fuseSeatParts(). */
+export function plateSeatParts(rc, P, L) {
+  const { width: w, zc } = L;
+  const T = P.thickness;
+  // clip seats on a tab above the back edge
+  const printed = L.seats.filter((q) => q.printed);
+  // the tab under a seat is only needed where the back wall (as thick as the
+  // seat) does not already cover it: no or low ribs, or a seat past the end
+  const covered = P.rib_height > 0 && T + P.rib_height >= zc;
+  const tabbed = printed.filter((s) => !covered || Math.abs(s.x) + CLIP_R > w / 2);
+  return {
+    tabs: tabbed.map((s) => rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
+      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]))),
+    places: printed.map((s) => [s.x, zc]),
+  };
+}
+
+/** Build the plate. Returns { holder, shell, warnings, layout }. */
+export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
+  const L = holderLayout(P);
+  const warnings = [...L.warnings];
+  const { width: w, depth: d, pts, pod } = L;
+  const T = P.thickness;
+
+  const rf = Math.min(P.corner_radius, w / 2 - 0.01, d - 0.01);
+  let sk = rc.drawRectangle(w, d).translate(0, d / 2);
+  if (rf > 0) {
+    sk = sk.fillet(rf, (c) => c.inList([[-w / 2, d], [w / 2, d]]));
+  }
+  let body = sk.sketchOnPlane("XY").extrude(T);
+
+  body = addRibs(rc, body, P, L, rf);
 
   // ring pods: built up on top of the plate (p.D is the outside of the ring)
   if (pod > 0 && L.ring && pts.length) {
@@ -403,29 +457,11 @@ export function buildHolder(rc, P, seat, { fuseSeats = true } = {}) {
     ...(pod > 0 ? [rc.makeCylinder((p.head + P.hole_clearance) / 2, T + pod + 1 - pz, [p.x, p.y, pz], [0, 0, 1])] : []),
   ]), "cut");
 
-  // closed back across the full width, as high as the ribs; open only
-  // where a clip seat is printed (the seat fills the opening)
-  if (P.rib_height > 0) {
-    let wall = rc.makeBox([-w / 2, 0, T - 0.5], [w / 2, CLIP_T, T + P.rib_height]);
-    for (const s of L.seats.filter((q) => q.printed)) {
-      wall = wall.cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]));
-    }
-    body = body.fuse(wall);
-  }
+  body = addBackWall(rc, body, P, L);
 
   const shell = body.clone();
 
-  // clip seats on a tab above the back edge
-  const printed = L.seats.filter((q) => q.printed);
-  // the tab under a seat is only needed where the back wall (as thick as the
-  // seat) does not already cover it: no or low ribs, or a seat past the end
-  const covered = P.rib_height > 0 && T + P.rib_height >= zc;
-  const tabbed = printed.filter((s) => !covered || Math.abs(s.x) + CLIP_R > w / 2);
-  const seats = {
-    tabs: tabbed.map((s) => rc.makeBox([s.x - CLIP_R, 0, T - 1], [s.x + CLIP_R, CLIP_T, zc])
-      .cut(rc.makeCylinder(CLIP_R, CLIP_T + 2, [s.x, -1, zc], [0, 1, 0]))),
-    places: printed.map((s) => [s.x, zc]),
-  };
+  const seats = plateSeatParts(rc, P, L);
   if (fuseSeats) body = fuseSeatParts(rc, body, seats, seat);
   return { holder: body, shell, seats, warnings, layout: L };
 }

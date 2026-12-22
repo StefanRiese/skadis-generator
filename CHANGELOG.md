@@ -13,9 +13,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
   screens they are the footer of the page.
 - The page, settings form, 3D view and downloads moved to the shared package
   [3d-generator](https://github.com/StefanRiese/3d-generator); nothing changes in use.
+- The tests split their cases over all CPU cores.
 
 ### Added
 
+- Box: the front can be lower than the back ("Front lower by"), with the rim sloping down to it;
+  "Slope starts at" keeps the rim level at the back. Works with the front slot, round boxes,
+  rows of different boxes and compartments (the dividers follow the slope).
+- Plier rack, a fourth object type: a plate with slots open at the front for pliers, wrenches and
+  scissors, with a raised front lip and the ribs, back wall and clip seats of the tool holder.
+- Presets: screw bin and sorting box with a sloped front, four plier racks.
 - PayPal link ("Buy me a coffee") in the links box, the README and the repository's Sponsor button.
 
 ## [0.11.0] - 2026-12-18

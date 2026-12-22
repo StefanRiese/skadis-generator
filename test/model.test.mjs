@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import opencascade from "replicad-opencascadejs";
 import * as rc from "replicad";
-import { DEFAULTS, buildBox, clearanceReport, boxSizes, boxOffset, boxRow } from "../src/model.js";
+import { DEFAULTS, buildBox, clearanceReport, boxSizes, boxOffset, boxRow, frontHeight } from "../src/model.js";
 
 import { PRESETS } from "../src/presets.js";
+import { shard } from "./shard.mjs";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const OC = await opencascade({ locateFile: () => wasm });
@@ -43,9 +44,16 @@ const CASES = [
   ["dividers, 2 boxes, lower, floor hole", { box_count: 2, div_x: 2, div_drop: 10, floor_hole: 20 }],
   ["dividers, round, individual", { shape: 1, box_same: 0, boxes: "60:40:30;35:40:50", div_x: 2, div_y: 2 }],
   ["dividers, no floor", { floor: 0, div_y: 3, depth: 60 }],
+  ["sloped front, slot", { front_drop: 12, slot_depth: 10 }],
+  ["sloped front, slope starts late", { front_drop: 15, slope_start: 90, slot: 0 }],
+  ["sloped front, round, slot shifted", { shape: 1, height: 60, front_drop: 25, slot_offset_x: 5 }],
+  ["sloped front, round, no slot", { shape: 1, height: 60, front_drop: 30, slot: 0 }],
+  ["sloped front, individual boxes", { box_same: 0, boxes: "60:40:30;30:60:50;45:30:40", front_drop: 15, slot_depth: 12, clip_count: 3 }],
+  ["sloped front, dividers 2 x 3, lower", { width: 90, depth: 60, height: 50, front_drop: 25, div_x: 2, div_y: 3, div_drop: 8, slot: 0 }],
+  ["sloped front, no floor", { floor: 0, front_drop: 10, slot: 0 }],
   ...PRESETS.box.map((p) => [`preset: ${p.name}`, p.values]),
 ];
-for (const [name, over] of CASES) {
+for (const [name, over] of shard(CASES)) {
   const P = { ...DEFAULTS, ...over };
   const t0 = Date.now();
   const { box, shell, warnings } = buildBox(rc, P, seat);
@@ -71,11 +79,23 @@ for (const [name, over] of CASES) {
     console.log(`  ${r.part.padEnd(20)} gap to box ${r.box.toFixed(2)} mm, to interior/space above ${r.space.toFixed(2)} mm`);
     if (r.space < P.clearance - 0.01) failed = true;
   }
+  // sloped front: the front wall ends at the lower height, the back at the full one
+  if (P.front_drop > 0) {
+    for (const b of boxRow(P).boxes) {
+      const hf = frontHeight(P, b), yf = boxOffset(P) + b.depth, x = b.x0 + (b.x1 - b.x0) / 2;
+      const vol = (ya, yb, za, zb) => rc.measureVolume(shell.intersect(rc.makeBox([x - 0.5, ya, za], [x + 0.5, yb, zb])));
+      if (Math.abs(hf - (b.height - P.front_drop)) > 0.01) { console.log("  front height limited"); failed = true; }
+      if (vol(yf - P.wall + 0.05, yf + 0.5, hf + 0.01, b.height + 1) > 0.001) { console.log("  front wall too high"); failed = true; }
+      if (!P.slot && vol(yf - P.wall / 2 - 0.2, yf - P.wall / 2 + 0.2, hf - 1, hf) < 0.39) { console.log("  front wall too low"); failed = true; }
+      const yb = boxOffset(P) + P.back_wall / 2;
+      if (vol(yb - 0.2, yb + 0.2, b.height - 1, b.height) < 0.39) { console.log("  back wall too low"); failed = true; }
+    }
+  }
   // dividers: a probe in the middle of every divider wall of every box is solid
   if (P.div_x > 1 || P.div_y > 1) {
     for (const b of boxRow(P).boxes) {
       const xa = b.x0 + P.wall, xb = b.x1 - P.wall, ya = boxOffset(P) + P.back_wall, yb = ya + b.inner.d;
-      const top = b.height - P.div_drop, z = (Math.max(P.floor, 0) + top) / 2, e = 0.2;
+      const top = b.height - P.div_drop, z = P.front_drop ? P.floor + 2 : (Math.max(P.floor, 0) + top) / 2, e = 0.2;
       const probes = [];
       for (let k = 1; k < P.div_x; k++) probes.push([xb - k * (xb - xa) / P.div_x, ya + (yb - ya) * 0.37]);
       for (let k = 1; k < P.div_y; k++) probes.push([xa + (xb - xa) * 0.37, ya + k * (yb - ya) / P.div_y]);

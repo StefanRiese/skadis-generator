@@ -2,9 +2,10 @@
 import { PARAMS } from "../src/model.js";
 import { HOLDER_PARAMS } from "../src/holder.js";
 import { HOOK_PARAMS } from "../src/hooks.js";
+import { RACK_PARAMS } from "../src/rack.js";
 import { PRESETS } from "../src/presets.js";
 
-const KINDS = { box: PARAMS, holder: HOLDER_PARAMS, hooks: HOOK_PARAMS };
+const KINDS = { box: PARAMS, holder: HOLDER_PARAMS, hooks: HOOK_PARAMS, rack: RACK_PARAMS };
 let failed = false;
 for (const [kind, list] of Object.entries(PRESETS)) {
   for (const { name, values } of list) {

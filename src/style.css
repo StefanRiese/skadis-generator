@@ -1,1 +1,4 @@
 @import "3d-generator/style.css";
+
+/* four kinds do not fit in one row of the panel: two rows of two */
+fieldset > .seg { display: grid; grid-template-columns: 1fr 1fr; }

@@ -3,6 +3,7 @@ import { createGenerator, connectWorker, addToggle, replaceMeshes } from "3d-gen
 import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
 import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
 import { HOOK_PARAMS, HOOK_DEFAULTS } from "./hooks.js";
+import { RACK_PARAMS, RACK_DEFAULTS } from "./rack.js";
 import { PRESETS } from "./presets.js";
 import { version } from "../package.json";
 
@@ -12,8 +13,9 @@ const KINDS = {
   box: { label: "Box", params: PARAMS, defaults: DEFAULTS, presets: PRESETS.box },
   holder: { label: "Tool holder", params: HOLDER_PARAMS, defaults: HOLDER_DEFAULTS, presets: PRESETS.holder },
   hooks: { label: "Hook rail", params: HOOK_PARAMS, defaults: HOOK_DEFAULTS, presets: PRESETS.hooks },
+  rack: { label: "Plier rack", params: RACK_PARAMS, defaults: RACK_DEFAULTS, presets: PRESETS.rack },
 };
-let lastLayout = null; // holder / hook rail layout of the last build: { seats, width, depth, height, hooks }
+let lastLayout = null; // layout (holder, hook rail, rack) of the last build: { seats, width, depth, height, hooks }
 
 // one toggle per clip seat position: printed or left out (bit set in clip_skip)
 function seatsEditor(p, value, onChange, kind) {
@@ -24,7 +26,7 @@ function seatsEditor(p, value, onChange, kind) {
   const render = (n) => {
     row.innerHTML = `<label>${p.label}</label><div class="seg wrap">${Array.from({ length: n }, (_, i) =>
       `<button type="button" data-i="${i}" aria-pressed="${!((skip >> i) & 1)}" aria-label="Clip seat ${i + 1}">${i + 1}</button>`).join("")}</div>
-      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${{ holder: "; the back wall stays closed there", hooks: "; it gets no tab" }[kind] ?? ""}</div>`;
+      <div class="hint">Numbered from left to right, seen from the front. Click a position to leave its seat out${{ holder: "; the back wall stays closed there", hooks: "; it gets no tab", rack: "; the back wall stays closed there" }[kind] ?? ""}</div>`;
     row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       skip ^= 1 << Number(b.dataset.i);
       render(n);
@@ -112,6 +114,7 @@ async function build({ kind, P }) {
 /** Size of the design for the file names. */
 function sizeName(kind, P) {
   if (kind === "holder") return lastLayout ? `${Math.round(lastLayout.width)}x${Math.round(lastLayout.depth)}` : "holder";
+  if (kind === "rack") return lastLayout ? `${lastLayout.slots}x_${Math.round(lastLayout.width)}x${Math.round(lastLayout.depth)}` : "rack";
   if (kind === "hooks") return `${lastLayout?.hooks ?? ""}hooks`;
   if (boxSizes(P).length > 1 || !P.box_same) return `${boxSizes(P).length}x`;
   return P.shape ? `d${P.diameter}x${P.height}` : `${P.width}x${P.depth}x${P.height}`;
@@ -119,8 +122,8 @@ function sizeName(kind, P) {
 
 // the buttons name the part being made
 function exports({ kind, P }) {
-  const part = { holder: "Holder", hooks: "Hook rail" }[kind] ?? "Box";
-  const name = { holder: "holder", hooks: "hookrail" }[kind] ?? (boxSizes(P).length > 1 || !P.box_same ? "boxes" : "box");
+  const part = { holder: "Holder", hooks: "Hook rail", rack: "Plier rack" }[kind] ?? "Box";
+  const name = { holder: "holder", hooks: "hookrail", rack: "plierrack" }[kind] ?? (boxSizes(P).length > 1 || !P.box_same ? "boxes" : "box");
   const item = (what, label, file, primary = false) => ({
     label, primary, file: () => `skadis_${sizeName(kind, P)}_${file}`, make: () => call({ type: "export", kind: what }),
   });
@@ -137,7 +140,7 @@ const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">$
 createGenerator({
   page: {
     title: "Skadis Generator",
-    sub: "Parametric box, tool holder or hook rail for the IKEA SKÅDIS pegboard with a twist T-clip. All values in mm.",
+    sub: "Parametric box, tool holder, hook rail or plier rack for the IKEA SKÅDIS pegboard with a twist T-clip. All values in mm.",
     repo: "skadis-generator",
     version,
     credits: `T-clip and seat: ${link("https://www.printables.com/model/256896-skadis-t-clip-system", "Skadis T-Clip System")}

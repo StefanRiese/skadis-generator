@@ -12,6 +12,7 @@ import { HOLDER_DEFAULTS, buildHolder } from "../src/holder.js";
 import { build3MF } from "../src/threemf.js";
 
 import { PRESETS } from "../src/presets.js";
+import { shard } from "./shard.mjs";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const wasm = here("../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const OC = await opencascade({ locateFile: () => wasm });
@@ -43,7 +44,7 @@ const CASES = [
 
 let failed = false;
 const fail = (msg) => { console.log(`  FAIL ${msg}`); failed = true; };
-for (const [name, over] of CASES) {
+for (const [name, over] of shard(CASES)) {
   const P = { ...HOLDER_DEFAULTS, ...over };
   const t0 = Date.now();
   const { holder, shell, warnings, layout: L } = buildHolder(rc, P, seat);

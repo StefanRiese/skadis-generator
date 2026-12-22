@@ -8,10 +8,18 @@ import tclipUrl from "../parts/t-clip.step?url";
 import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions, fuseSeatParts } from "./model.js";
 import { buildHolder, holderClipPositions } from "./holder.js";
 import { buildHookRail, hookClipPositions } from "./hooks.js";
+import { buildRack, rackClipPositions } from "./rack.js";
 import { build3MF } from "./threemf.js";
 
 const MESH = { tolerance: 0.05, angularTolerance: 0.2 }; // preview
 const FINE = { tolerance: 0.01, angularTolerance: 0.1 }; // downloads
+
+// parts other than the box: each builder returns { [key]: shape, shell, seats, warnings, layout }
+const PLATES = {
+  holder: { build: buildHolder, clips: holderClipPositions, name: "holder", key: "holder" },
+  hooks: { build: buildHookRail, clips: hookClipPositions, name: "hook rail", key: "rail" },
+  rack: { build: buildRack, clips: rackClipPositions, name: "plier rack", key: "rack" },
+};
 
 let seat, tclip, last; // last = { kind, P, shell, seats, tclips, part }
 let seatMesh; // preview mesh of one clip seat at the origin, copied to every seat position
@@ -33,13 +41,14 @@ async function build(kind, P) {
   // the clip seats are not joined to the part for the preview (that boolean
   // with the imported seat is slow); the downloads join them once (fullPart)
   let box, warnings, tclips, layout, clips, seats;
-  if (kind === "holder" || kind === "hooks") {
-    const r = kind === "holder" ? buildHolder(rc, P, seat, { fuseSeats: false }) : buildHookRail(rc, P, seat, { fuseSeats: false });
+  const plate = PLATES[kind];
+  if (plate) {
+    const r = plate.build(rc, P, seat, { fuseSeats: false });
     ({ warnings, seats } = r);
-    box = r.holder ?? r.rail;
+    box = r[plate.key];
     layout = { seats: r.layout.seats.length, width: r.layout.width, depth: r.layout.depth,
-      height: r.layout.height, hooks: r.layout.hooks?.length };
-    clips = kind === "holder" ? holderClipPositions(P) : hookClipPositions(P);
+      height: r.layout.height, hooks: r.layout.hooks?.length, slots: r.layout.slots?.length };
+    clips = plate.clips(P);
     tclips = clips.map(([x, y, z]) =>
       orient(tclip).rotate(90, [0, 0, 0], [0, 1, 0]).translate(x, y, z));
   } else {
@@ -76,7 +85,7 @@ function exportFile(kind) {
   if (!last) throw new Error("nothing built yet");
   const { tclips } = last;
   const box = fullPart();
-  const part = { holder: "holder", hooks: "hook rail" }[last.kind] ?? "box";
+  const part = PLATES[last.kind]?.name ?? "box";
   switch (kind) {
     case "plate-3mf": {
       const [[, ymin], [xmax]] = box.boundingBox.bounds;

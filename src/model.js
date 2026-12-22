@@ -43,6 +43,8 @@ export const PARAMS = [
     newItem: { w: 40, d: 40, h: 30 },
     hint: "Inside dimensions, from left to right seen from the front" },
   { group: "Options", main: true, key: "slot", label: "Front slot", type: "checkbox", value: 1, min: 0, max: 1, step: 1 },
+  { group: "Options", main: true, key: "front_drop", label: "Front lower by", value: 0, min: 0, max: 290, step: 1,
+    hint: "The rim slopes down to a lower front, like a storage bin; 0 = level" },
   { group: "Compartments", main: true, key: "div_x", label: "Across", value: 1, min: 1, max: 12, step: 1,
     hint: "Compartments side by side in each box; 1 = no divider" },
   { group: "Compartments", main: true, key: "div_y", label: "Front to back", value: 1, min: 1, max: 12, step: 1,
@@ -58,10 +60,13 @@ export const PARAMS = [
   { group: "Walls", key: "bottom_fillet", label: "Bottom rounding", value: 1, min: 0, max: 5, step: 0.1 },
   { group: "Walls", key: "pad_fillet", label: "Pad rounding", value: 3, min: 0, max: 7, step: 0.5,
     hint: "Inner corner between a box and the pad behind it" },
+  { group: "Walls", key: "slope_start", label: "Slope starts at (%)", value: 0, min: 0, max: 90, step: 5,
+    when: (P) => P.front_drop > 0,
+    hint: "Share of the depth, from the back, where the rim stays level before it slopes down" },
   { group: "Dividers", key: "div_thickness", label: "Thickness", value: 1.2, min: 0.8, max: 10, step: 0.1,
     when: (P) => P.div_x > 1 || P.div_y > 1 },
   { group: "Dividers", key: "div_drop", label: "Below rim", value: 0, min: 0, max: 290, step: 1,
-    when: (P) => P.div_x > 1 || P.div_y > 1, hint: "How much lower than the rim the dividers end; 0 = up to the rim" },
+    when: (P) => P.div_x > 1 || P.div_y > 1, hint: "How much lower than the rim the dividers end (they follow a sloped rim); 0 = up to the rim" },
   { group: "Front slot", enabled: (P) => P.slot, key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
   { group: "Front slot", enabled: (P) => P.slot, key: "slot_depth", label: "Depth from rim", value: 20, min: 0, max: 290, step: 1 },
   { group: "Front slot", enabled: (P) => P.slot, key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
@@ -222,6 +227,72 @@ function cavity(rc, P, b, top, bottom = floorZ(P)) {
     .extrude(top - bottom);
 }
 
+const MIN_FRONT = 5; // lowest front wall above the floor
+
+/** Height of the front rim of one box (lower than b.height with front_drop). */
+export function frontHeight(P, b) {
+  const least = Math.min(P.floor + MIN_FRONT, b.height);
+  return Math.max(b.height - (P.front_drop ?? 0), least);
+}
+
+/**
+ * Where the front slot of a box is cut: { off, sw, sd, sr, rt, y1, yTop }.
+ * sideways offset, width, depth from the front rim, bottom and top radius
+ * (rt: round boxes only), and where the cutter and its flare start in Y.
+ */
+function slotGeom(P, b) {
+  const h = frontHeight(P, b), r = P.corner_radius, t = P.wall;
+  const round = isRound(P);
+  // keep the slot within the flat part of the front wall, or on a round
+  // box within the front part of the circle
+  const off = round ? Math.min(Math.abs(P.slot_offset_x), b.inner.w * 0.25) * Math.sign(P.slot_offset_x) : P.slot_offset_x;
+  const sw = round
+    ? Math.min(P.slot_width, 2 * (0.35 * b.inner.w - Math.abs(off)))
+    : Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2);
+  const sd = Math.min(P.slot_depth, h);
+  const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
+  let y1 = boxOffset(P) + b.depth - t - 1, yTop = y1, rt = 0;
+  if (round) {
+    // start just inside the curved wall at the outermost slot edge; the
+    // top rounding is part of the cutter (rounding the edges of the curved
+    // rim with a fillet fails in OpenCascade)
+    const { cy, ri } = roundGeom(P, b);
+    const inside = (e) => cy + Math.sqrt(Math.max(ri * ri - e * e, 0)) - 1;
+    rt = Math.min(P.slot_top_radius, sd - sr, ri - 0.5 - Math.abs(off) - sw / 2);
+    y1 = inside(Math.abs(off) + sw / 2);
+    yTop = inside(Math.abs(off) + sw / 2 + Math.max(rt, 0));
+  }
+  return { off, sw, sd, sr, rt, y1, yTop };
+}
+
+/**
+ * Cutter that slopes the top of one box (or its dividers, which end `below`
+ * the rim) down to the lower front, or null when the rim is level. The rim
+ * is flat again across the front wall and around the front slot.
+ */
+function slopeCutter(rc, P, b, below = 0) {
+  const top = b.height - below;
+  const low = Math.max(frontHeight(P, b) - below, Math.min(P.floor + 1, top));
+  if (top - low < 0.01) return null;
+  const ya = boxOffset(P) + P.back_wall, yf = boxOffset(P) + b.depth;
+  let ye = yf - P.wall;
+  const s = P.slot && P.slot_width > 0 && P.slot_depth > 0 ? slotGeom(P, b) : null;
+  if (s && s.sw >= 2) {
+    if (isRound(P)) {
+      ye = Math.min(ye, s.yTop);
+    } else {
+      // the top rounding of the slot may reach into a rounded front corner,
+      // where the inside of the wall curves back: keep the rim flat there too
+      const ri = Math.max(Math.min(P.corner_radius - P.wall, b.inner.w / 2 - 0.01), 0.5);
+      const into = Math.abs(s.off) + s.sw / 2 + P.slot_top_radius - (b.inner.w / 2 - ri);
+      if (into > 0) ye -= ri - Math.sqrt(Math.max(ri * ri - into * into, 0)) + 0.5;
+    }
+  }
+  const ys = ya + (ye - ya) * (P.slope_start ?? 0) / 100;
+  return rc.draw([ys, top]).lineTo([ye, low]).lineTo([yf + 1, low]).lineTo([yf + 1, top + 1]).lineTo([ys, top + 1]).close()
+    .sketchOnPlane("YZ", b.x0 - 1).extrude(b.x1 - b.x0 + 2);
+}
+
 /**
  * Divider walls of one box (or null): evenly spaced, div_x - 1 running front
  * to back and div_y - 1 running across, from the bottom (through a floor
@@ -245,7 +316,9 @@ function dividers(rc, P, b) {
     walls.push(rc.makeBox([xa - 1, y - dt / 2, 0], [xb + 1, y + dt / 2, top]));
   }
   // overlap the walls by a hair so they end inside them and join in one piece
-  return booleanAll(rc, walls[0], walls.slice(1)).intersect(cavity(rc, P, b, top, 0).clone());
+  const divs = booleanAll(rc, walls[0], walls.slice(1)).intersect(cavity(rc, P, b, top, 0).clone());
+  const slope = slopeCutter(rc, P, b, b.height - top);
+  return slope ? divs.cut(slope) : divs;
 }
 
 function tryOp(warnings, label, fn, fallback) {
@@ -322,7 +395,13 @@ export function buildBox(rc, P, seat, { fuseSeats = true } = {}) {
         outline = tryOp(warnings, "pad corner rounding", () => outline.fillet(rf, (c) => c.inList(inner)), outline);
       }
     }
-    solids.push(outline.sketchOnPlane("XY").extrude(b.height));
+    // sloped before the boxes are joined, so a shared wall keeps the higher side
+    const solid = outline.sketchOnPlane("XY").extrude(b.height);
+    const slope = slopeCutter(rc, P, b);
+    solids.push(slope ? solid.cut(slope) : solid);
+    if (P.front_drop > 0 && b.height - frontHeight(P, b) < P.front_drop) {
+      warnings.push(`front kept at least ${MIN_FRONT} mm above the floor`);
+    }
   });
   let body = booleanAll(rc, solids[0], solids.slice(1));
   if (P.bottom_fillet > 0) {
@@ -364,34 +443,17 @@ export function buildBox(rc, P, seat, { fuseSeats = true } = {}) {
   if (P.slot && P.slot_width > 0 && P.slot_depth > 0) {
     const slots = [], tops = [];
     for (const b of boxes) {
-      const h = b.height, yf = y0 + b.depth;
+      const h = frontHeight(P, b), yf = y0 + b.depth;
       const round = isRound(P);
       const cx = (b.x0 + b.x1) / 2;
-      // keep the slot within the flat part of the front wall, or on a round
-      // box within the front part of the circle
-      const off = round ? Math.min(Math.abs(P.slot_offset_x), b.inner.w * 0.25) * Math.sign(P.slot_offset_x) : P.slot_offset_x;
-      const sw = round
-        ? Math.min(P.slot_width, 2 * (0.35 * b.inner.w - Math.abs(off)))
-        : Math.min(P.slot_width, b.inner.w - 2 * Math.max(r - t, 0.5) - 2);
-      let sd = Math.min(P.slot_depth, h);
+      const { off, sw, sr, rt, y1, yTop, ...g } = slotGeom(P, b);
+      let sd = g.sd;
       if (sw < 2) { warnings.push("front slot skipped where a box is too narrow"); continue; }
       const sx = cx - off; // +X is left, seen from the front
-      const sr = Math.max(Math.min(P.slot_radius, sw / 2 - 0.01, sd - 0.01), 0.1);
       // no floor and the slot reaches the bottom: cut straight through, so the
       // rounded slot bottom leaves no thin pieces of wall standing at the edge
       if (fl <= 0 && P.slot_depth >= h) sd = h + sr + 1;
       const y2 = yf + 1;
-      let y1 = yf - t - 1, yTop = y1, rt = 0;
-      if (round) {
-        // start just inside the curved wall at the outermost slot edge; the
-        // top rounding is part of the cutter (rounding the edges of the curved
-        // rim with a fillet fails in OpenCascade)
-        const { cy, ri } = roundGeom(P, b);
-        const inside = (e) => cy + Math.sqrt(Math.max(ri * ri - e * e, 0)) - 1;
-        rt = Math.min(P.slot_top_radius, sd - sr, ri - 0.5 - Math.abs(off) - sw / 2);
-        y1 = inside(Math.abs(off) + sw / 2);
-        yTop = inside(Math.abs(off) + sw / 2 + Math.max(rt, 0));
-      }
       let slot = booleanAll(rc, rc.makeBox([sx - sw / 2, y1, h - sd + sr], [sx + sw / 2, y2, h + 5]), [
         rc.makeBox([sx - sw / 2 + sr, y1, h - sd], [sx + sw / 2 - sr, y2, h + 5]),
         rc.makeCylinder(sr, y2 - y1, [sx - sw / 2 + sr, y1, h - sd + sr], [0, 1, 0]),

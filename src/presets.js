@@ -13,6 +13,8 @@ export const PRESETS = {
     { name: "Sorting box, 3 × 2 compartments", values: { width: 90, depth: 60, height: 30, slot: 0, div_x: 3, div_y: 2 } },
     { name: "Small parts tray, 4 compartments", values: { width: 120, depth: 45, height: 20, slot: 0, div_x: 4, div_drop: 5 } },
     { name: "Pen cup, 4 sections", values: { shape: 1, diameter: 80, height: 90, slot: 0, div_x: 2, div_y: 2, div_drop: 20 } },
+    { name: "Screw bin, sloped front", values: { width: 80, depth: 60, height: 50, slot: 0, front_drop: 30 } },
+    { name: "Sloped sorting box, 3 compartments", values: { width: 120, depth: 60, height: 50, slot: 0, front_drop: 30, slope_start: 30, div_x: 3 } },
   ],
   holder: [
     { name: "Screwdrivers, same size", values: {} },
@@ -27,5 +29,11 @@ export const PRESETS = {
     { name: "Lanyard, tape measure, scissors", values: { same: 0 } },
     { name: "Key hooks", values: { count: 8, length: 25, tip: 8, spacing: 16, hook_width: 6, arm: 5, side_fillet: 3 } },
     { name: "Long hooks for cables", values: { count: 3, length: 70, tip: 15, spacing: 45, hook_width: 10, arm: 9, tip_thickness: 6 } },
+  ],
+  rack: [
+    { name: "Pliers, same size", values: {} },
+    { name: "Pliers and scissors, mixed", values: { same: 0 } },
+    { name: "Wrenches", values: { count: 8, slot: 9, head: 24, slot_length: 25 } },
+    { name: "Hammer", values: { count: 1, slot: 36, head: 100, slot_length: 45, thickness: 7 } },
   ],
 };
