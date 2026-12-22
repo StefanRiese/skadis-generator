@@ -70,6 +70,13 @@ the last design of each kind, so reopening the page continues where you left off
 | T-clip | `.stl`, lying flat for printing |
 | Assembly | `.step` with the part and the inserted T-clip(s), for checking the fit |
 
+## Run it on your own web server
+
+Each [release](https://github.com/StefanRiese/skadis-generator/releases) has the built site as `skadis-generator-<version>.zip`,
+with `index.html` at the top. Unpack it into any folder of a web server, or upload it as it is on the
+settings page of [lan-overview](https://github.com/StefanRiese/lan-overview). Pushing a tag `vx.y.z` builds
+the release (`.github/workflows/release.yml`); `package.json` and `CHANGELOG.md` must have that version.
+
 ## Coordinate system
 
 X = width, Y = depth (0 = the board, +Y towards the front), Z = up. Units are mm.

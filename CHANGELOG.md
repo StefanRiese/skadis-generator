@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 ### Changed
 
 - Links and credits sit in the lower right corner of the 3D view: source on GitHub, changelog
@@ -24,6 +26,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
   scissors, with a raised front lip and the ribs, back wall and clip seats of the tool holder.
 - Presets: screw bin and sorting box with a sloped front, four plier racks.
 - PayPal link ("Buy me a coffee") in the links box, the README and the repository's Sponsor button.
+- Releases have the built site as a zip, ready to upload to a web server.
 
 ## [0.11.0] - 2026-12-18
 
@@ -263,7 +266,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Python/CadQuery reference implementation in `python/`.
 - MIT license for the code (the clip parts in `parts/` stay CC BY 4.0).
 
-[Unreleased]: https://github.com/StefanRiese/skadis-generator/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/StefanRiese/skadis-generator/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/StefanRiese/skadis-generator/compare/v0.8.0...v0.9.0
