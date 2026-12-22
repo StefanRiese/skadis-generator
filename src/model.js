@@ -62,12 +62,12 @@ export const PARAMS = [
     when: (P) => P.div_x > 1 || P.div_y > 1 },
   { group: "Dividers", key: "div_drop", label: "Below rim", value: 0, min: 0, max: 290, step: 1,
     when: (P) => P.div_x > 1 || P.div_y > 1, hint: "How much lower than the rim the dividers end; 0 = up to the rim" },
-  { group: "Front slot", key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
-  { group: "Front slot", key: "slot_depth", label: "Depth from rim", value: 20, min: 0, max: 290, step: 1 },
-  { group: "Front slot", key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
+  { group: "Front slot", enabled: (P) => P.slot, key: "slot_width", label: "Width", value: 30, min: 1, max: 280, step: 1 },
+  { group: "Front slot", enabled: (P) => P.slot, key: "slot_depth", label: "Depth from rim", value: 20, min: 0, max: 290, step: 1 },
+  { group: "Front slot", enabled: (P) => P.slot, key: "slot_offset_x", label: "Shift sideways", value: 0, min: -150, max: 150, step: 1,
     hint: "Positive = to the right, seen from the front" },
-  { group: "Front slot", key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },
-  { group: "Front slot", key: "slot_top_radius", label: "Top rounding", value: 3, min: 0, max: 10, step: 0.5 },
+  { group: "Front slot", enabled: (P) => P.slot, key: "slot_radius", label: "Bottom radius", value: 5, min: 0.5, max: 50, step: 0.5 },
+  { group: "Front slot", enabled: (P) => P.slot, key: "slot_top_radius", label: "Top rounding", value: 3, min: 0, max: 10, step: 0.5 },
   ...clipParams("rim"),
 ];
 

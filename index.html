@@ -9,55 +9,8 @@
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
-  <aside id="panel">
-    <div id="settings">
-    <header>
-      <h1><img src="/logo.svg" alt="" width="36" height="36" /> Skadis Generator</h1>
-      <p class="sub">Parametric box, tool holder or hook rail for the IKEA SKÅDIS pegboard with a twist T-clip. All values in mm.</p>
-    </header>
-
-    <form id="params" autocomplete="off"></form>
-
-    <div class="actions">
-      <button type="button" id="reset" class="secondary">Reset to defaults</button>
-      <button type="button" id="share" class="secondary">Copy link</button>
-    </div>
-    </div>
-
-    <section id="downloads">
-      <h2>Download</h2>
-      <button type="button" data-export="plate-3mf" class="primary">Print plate (.3mf) — box + T-clip</button>
-      <div class="grid">
-        <button type="button" data-export="box-step">Box (.step)</button>
-        <button type="button" data-export="box-stl">Box (.stl)</button>
-        <button type="button" data-export="tclip-stl">T-clip (.stl)</button>
-        <button type="button" data-export="assembly-step">Assembly (.step)</button>
-      </div>
-    </section>
-  </aside>
-
-  <main id="viewer">
-    <div id="status" class="busy">Loading CAD kernel…</div>
-    <div id="toggles">
-      <label id="showclip"><input type="checkbox" checked /> Show T-clip</label>
-      <label id="showboard"><input type="checkbox" /> Show board</label>
-    </div>
-  </main>
-
-  <footer id="links">
-    <p>
-      <a href="https://github.com/StefanRiese/skadis-generator" target="_blank" rel="noopener">Source on GitHub</a> ·
-      <a href="https://github.com/StefanRiese/skadis-generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog <span id="version"></span></a> ·
-      Made by <a href="https://github.com/StefanRiese" target="_blank" rel="noopener">Stefan Riese</a> ·
-      <a href="https://www.paypal.com/paypalme/stefanriese" target="_blank" rel="noopener">Buy me a coffee</a>
-    </p>
-    <p>
-      T-clip and seat: <a href="https://www.printables.com/model/256896-skadis-t-clip-system" target="_blank" rel="noopener">Skadis T-Clip System</a>
-      by <a href="https://www.printables.com/@LineArcLine" target="_blank" rel="noopener">Line Arc Line</a>,
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-    </p>
-  </footer>
-
+  <!-- the page itself is built by 3d-generator (see src/main.js) -->
+  <noscript>This generator needs JavaScript.</noscript>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

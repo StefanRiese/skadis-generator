@@ -11,6 +11,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Links and credits sit in the lower right corner of the 3D view: source on GitHub, changelog
   with the version, the author's GitHub profile and the T-clip credit. On narrow
   screens they are the footer of the page.
+- The page, settings form, 3D view and downloads moved to the shared package
+  [3d-generator](https://github.com/StefanRiese/3d-generator); nothing changes in use.
 
 ### Added
 

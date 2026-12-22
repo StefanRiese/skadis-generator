@@ -2,6 +2,7 @@
 import opencascade from "replicad-opencascadejs";
 import wasmUrl from "replicad-opencascadejs/wasm?url";
 import * as rc from "replicad";
+import { serveWorker } from "3d-generator/worker";
 import seatUrl from "../parts/clip-seat.step?url";
 import tclipUrl from "../parts/t-clip.step?url";
 import { buildBox, placedTclips, tclipPrintPose, orient, clipPositions, fuseSeatParts } from "./model.js";
@@ -101,16 +102,7 @@ function exportFile(kind) {
   }
 }
 
-self.onmessage = async ({ data }) => {
-  const { id, type } = data;
-  try {
-    await ready;
-    if (type === "build") {
-      self.postMessage({ id, ok: true, result: await build(data.kind, data.params) });
-    } else if (type === "export") {
-      self.postMessage({ id, ok: true, result: exportFile(data.kind) });
-    }
-  } catch (e) {
-    self.postMessage({ id, ok: false, error: String(e?.message ?? e) });
-  }
-};
+serveWorker({
+  build: ({ kind, params }) => build(kind, params),
+  export: ({ kind }) => exportFile(kind),
+}, ready);

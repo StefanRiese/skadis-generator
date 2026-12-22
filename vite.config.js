@@ -1,9 +1,8 @@
 import { defineConfig } from "vite";
+import { generatorConfig } from "3d-generator/vite";
 
-export default defineConfig({
-  // relative paths: works on https://<user>.github.io/<repo>/ and locally
-  base: "./",
+export default defineConfig(generatorConfig({
   worker: { format: "es" },
   optimizeDeps: { exclude: ["replicad-opencascadejs"] },
-  build: { target: "es2022", chunkSizeWarningLimit: 2000 },
-});
+  build: { chunkSizeWarningLimit: 2000 },
+}));

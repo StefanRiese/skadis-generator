@@ -10,6 +10,7 @@
     "test": "node test/run.mjs"
   },
   "dependencies": {
+    "3d-generator": "github:StefanRiese/3d-generator#v0.1.0",
     "fflate": "^0.8.4",
     "replicad": "^1.2.2",
     "replicad-opencascadejs": "^1.2.1",
