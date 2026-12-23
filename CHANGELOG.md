@@ -6,6 +6,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Board designer (`board.html`): place parts on a virtual SKÅDIS board and drag them along the hole
+  grid. It warns when parts overlap, when a T-clip does not meet a hole and when a part reaches past the edge.
+  - Several boards joined into one: up to six side by side, each 36, 56 or 76 cm wide, and up to three
+    rows. There are no holes on the joints; a part may hang across them.
+  - Parts come from the presets or from the generator ("Add to board"); "Edit" opens a part in the
+    generator and "Update on the board" brings it back.
+  - All parts as one zip: a 3MF print plate for each different part and a list of quantities and positions.
+  - The layout is kept in the browser and in the link; a shared link sets the own board aside. Undo.
+
 ## [0.12.0] - 2026-12-22
 
 ### Changed

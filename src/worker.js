@@ -114,4 +114,6 @@ function exportFile(kind) {
 serveWorker({
   build: ({ kind, params }) => build(kind, params),
   export: ({ kind }) => exportFile(kind),
+  // both in one call, for the board designer
+  plate: async ({ kind, params }) => { await build(kind, params); return exportFile("plate-3mf"); },
 }, ready);

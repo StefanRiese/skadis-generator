@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const SHARDS = { model: 6, holder: 4, hooks: 4, rack: 2, presets: 1 };
+const SHARDS = { model: 6, holder: 4, hooks: 4, rack: 2, layout: 1, presets: 1 };
 const queue = Object.entries(SHARDS).flatMap(([name, n]) =>
   Array.from({ length: n }, (_, i) => ({ name, shard: `${i + 1}/${n}` })));
 const t0 = Date.now();

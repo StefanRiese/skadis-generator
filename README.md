@@ -61,6 +61,19 @@ behind the part. The main settings are shown first; everything else is under **M
 holds what you changed, so you can share a design as a link. Your browser also remembers
 the last design of each kind, so reopening the page continues where you left off.
 
+## Board designer
+
+The [board designer](https://stefanriese.github.io/skadis-generator/board.html) plans a whole board: add parts from the
+presets, or press **Add to board** in the generator, and drag them along the holes. New parts go to the first free place.
+Parts that overlap, miss a hole with a T-clip or reach past the edge turn red, and the list says why.
+
+Join several boards side by side, each 36, 56 or 76 cm wide, and hang rows of them on top of each other; parts may
+hang across the joints. The link holds the whole layout, and **All parts** downloads a print plate for each
+different part with a list of quantities and positions.
+
+The check covers the printed parts and their T-clips, not the tools in them: leave room above holders and boxes yourself.
+The hole grid is assumed to start 20 mm from the edges; **Shifted holes** switches to the other pattern.
+
 ## Downloads
 
 | Button | File |

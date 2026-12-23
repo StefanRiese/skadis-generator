@@ -1,0 +1,27 @@
+@import "3d-generator/style.css";
+
+.link { font-size: 0.85rem; margin: 0 0 4px; }
+.link a { color: var(--accent); }
+#board-form .row { grid-template-columns: 1fr 130px; }
+#board-form .row.board { grid-template-columns: 1fr 130px 28px; }
+.row.board button { padding: 3px 0; }
+#add-board { width: 100%; margin: 4px 0; border-style: dashed; }
+#board-form .row.check { display: flex; }
+#add { width: 100%; padding: 6px 8px; font: inherit; font-size: 0.9rem;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+#items { list-style: none; margin: 8px 0 0; padding: 0; }
+#items li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+#items li.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#items input {
+  width: 100%; padding: 3px 5px; font: inherit; font-size: 0.85rem; font-weight: 600;
+  border: 1px solid transparent; border-radius: 4px; background: none; color: var(--text);
+}
+#items input:hover, #items input:focus { border-color: var(--line); background: var(--bg); }
+#items .tools { display: flex; gap: 4px; margin-top: 4px; }
+#items .tools button { flex: 1; padding: 3px 4px; font-size: 0.8rem; }
+#items .problem { color: var(--bad); font-size: 0.8rem; margin: 4px 5px 0; }
+#items .note { color: var(--muted); font-size: 0.8rem; margin: 4px 5px 0; }
+.hint { font-size: 0.75rem; color: var(--muted); margin: 6px 0 0; }
+.banner { font-size: 0.85rem; padding: 8px 10px; margin: 0 0 10px; border: 1px solid var(--accent); border-radius: 6px; }
+.banner button { margin-top: 6px; width: 100%; }
+.banner[hidden] { display: none; }

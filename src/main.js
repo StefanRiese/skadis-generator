@@ -1,20 +1,13 @@
 import * as THREE from "three";
-import { createGenerator, connectWorker, addToggle, replaceMeshes } from "3d-generator";
-import { PARAMS, DEFAULTS, boxSizes, seatPositions } from "./model.js";
-import { HOLDER_PARAMS, HOLDER_DEFAULTS } from "./holder.js";
-import { HOOK_PARAMS, HOOK_DEFAULTS } from "./hooks.js";
-import { RACK_PARAMS, RACK_DEFAULTS } from "./rack.js";
-import { PRESETS } from "./presets.js";
+import { createGenerator, connectWorker, addToggle, replaceMeshes, esc } from "3d-generator";
+import { boxSizes, seatPositions } from "./model.js";
+import { KINDS, designQuery, designName } from "./kinds.js";
+import { sendDesign, readEdit, saveEdit } from "./boardstore.js";
+import { BOARD as PEGBOARD, pegboardGeometry } from "./pegboard.js";
 import { version } from "../package.json";
 
 const call = connectWorker(new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
 
-const KINDS = {
-  box: { label: "Box", params: PARAMS, defaults: DEFAULTS, presets: PRESETS.box },
-  holder: { label: "Tool holder", params: HOLDER_PARAMS, defaults: HOLDER_DEFAULTS, presets: PRESETS.holder },
-  hooks: { label: "Hook rail", params: HOOK_PARAMS, defaults: HOOK_DEFAULTS, presets: PRESETS.hooks },
-  rack: { label: "Plier rack", params: RACK_PARAMS, defaults: RACK_DEFAULTS, presets: PRESETS.rack },
-};
 let lastLayout = null; // layout (holder, hook rail, rack) of the last build: { seats, width, depth, height, hooks }
 
 // one toggle per clip seat position: printed or left out (bit set in clip_skip)
@@ -45,10 +38,9 @@ const clipMat = new THREE.MeshStandardMaterial({ color: 0xcfcfcf, roughness: 0.5
 const modelGroup = new THREE.Group();
 const clipGroup = new THREE.Group();
 
-// SKÅDIS board behind the part: 5 mm thick, front face at y = 0, vertical
-// slot holes (about 5 × 15 mm) every 40 mm in a row, rows 20 mm apart and
-// shifted by 20 mm. The hole grid is lined up with the first T-clip.
-const BOARD = { t: 5, pitch: 40, row: 20, holeW: 5, holeH: 15, margin: 50 };
+// SKÅDIS board behind the part: slot holes every 40 mm in a row, rows 20 mm
+// apart and shifted by 20 mm. The hole grid is lined up with the first T-clip.
+const BOARD = { ...PEGBOARD, margin: 50 };
 const boardMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
 const boardGroup = new THREE.Group();
 boardGroup.visible = false;
@@ -65,9 +57,7 @@ function updateBoard() {
   const snap = (v, a, step, dir) => a + (Math[dir](((v - a) / step) - 0.5) + 0.5) * step;
   const x0 = snap(bb.min.x - margin, ax, row, "floor"), x1 = snap(bb.max.x + margin, ax, row, "ceil");
   const z0 = snap(bb.min.z - margin, az, row, "floor"), z1 = snap(bb.max.z + margin, az, row, "ceil");
-  const shape = new THREE.Shape();
-  shape.moveTo(x0, z0); shape.lineTo(x1, z0); shape.lineTo(x1, z1); shape.lineTo(x0, z1); shape.closePath();
-  const r = holeW / 2, half = holeH / 2 - r;
+  const r = holeW / 2, holes = [];
   for (let k = Math.ceil((z0 - az) / row); az + k * row < z1; k++) {
     const z = az + k * row;
     if (z - holeH / 2 < z0 + 2 || z + holeH / 2 > z1 - 2) continue;
@@ -75,22 +65,49 @@ function updateBoard() {
     for (let i = Math.ceil((x0 - ax - shift) / pitch); ax + shift + i * pitch < x1; i++) {
       const x = ax + shift + i * pitch;
       if (x - r < x0 + 2 || x + r > x1 - 2) continue;
-      const hole = new THREE.Path();
-      hole.moveTo(x + r, z - half);
-      hole.lineTo(x + r, z + half);
-      hole.absarc(x, z + half, r, 0, Math.PI, false);
-      hole.lineTo(x - r, z - half);
-      hole.absarc(x, z - half, r, Math.PI, 2 * Math.PI, false);
-      shape.holes.push(hole);
+      holes.push([x, z]);
     }
   }
-  const g = new THREE.ExtrudeGeometry(shape, { depth: BOARD.t, bevelEnabled: false, curveSegments: 6 });
-  const mesh = new THREE.Mesh(g, boardMat);
-  mesh.rotation.x = Math.PI / 2; // shape plane → XZ, extruded towards -Y (behind the part)
-  boardGroup.add(mesh);
+  boardGroup.add(new THREE.Mesh(pegboardGeometry({ x0, x1, z0, z1 }, holes), boardMat));
 }
 
-function setup({ page, viewer }) {
+// buttons that hand the design to the board designer (board.html)
+function addBoardButtons(form) {
+  const root = document.createElement("div");
+  root.className = "actions";
+  document.querySelector("#settings .actions").after(root);
+  const button = (label, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => onClick(b));
+    root.append(b);
+  };
+  const send = (extra) => {
+    const P = form.params();
+    return sendDesign({ kind: form.kind, q: designQuery(form.kind, P), name: designName(form.kind, P), ...extra });
+  };
+  const edit = readEdit(); // came here to change a part of the board
+  if (edit) {
+    button("Update on the board", (b) => {
+      if (!send({ replace: edit.index })) { b.textContent = "No browser storage"; return; }
+      saveEdit(null);
+      location.href = "./board.html";
+    });
+    root.insertAdjacentHTML("beforebegin", `<p class="editing">Editing “${esc(edit.name)}” from your board.</p>`);
+  }
+  let timer;
+  button(edit ? "Add as new part" : "Add to board", (b) => {
+    const label = edit ? "Add as new part" : "Add to board";
+    b.textContent = send() ? "Added" : "No browser storage";
+    clearTimeout(timer);
+    timer = setTimeout(() => (b.textContent = label), 1500);
+  });
+  button("Board designer", () => { location.href = "./board.html"; });
+}
+
+function setup({ page, form, viewer }) {
+  addBoardButtons(form);
   viewer.scene.add(modelGroup, clipGroup, boardGroup);
   viewer.onScheme((dark) => boardMat.color.set(dark ? 0x8c8c88 : 0xf4f3ef));
   addToggle(page.toggles, "Show T-clip", true, (on) => { clipGroup.visible = on; });
