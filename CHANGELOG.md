@@ -6,6 +6,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
 ### Added
 
 - Board designer (`board.html`): place parts on a virtual SKÅDIS board and drag them along the hole
@@ -16,6 +18,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
     generator and "Update on the board" brings it back.
   - All parts as one zip: a 3MF print plate for each different part and a list of quantities and positions.
   - The layout is kept in the browser and in the link; a shared link sets the own board aside. Undo.
+
+### Changed
+
+- Generator and board designer are two tabs of the same page layout: *Single part* and *Board designer*.
+- Simpler settings: only the settings nearly every part needs are always visible. The others are folded into a line per group, which says “changed” while one of its settings differs from the default.
+- The front slot and the lower front are one group, and so are walls, floor and dividers. The settings of the slot only show
+  while there is one.
 
 ## [0.12.0] - 2026-12-22
 

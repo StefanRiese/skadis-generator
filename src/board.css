@@ -1,7 +1,5 @@
 @import "3d-generator/style.css";
 
-.link { font-size: 0.85rem; margin: 0 0 4px; }
-.link a { color: var(--accent); }
 #board-form .row { grid-template-columns: 1fr 130px; }
 #board-form .row.board { grid-template-columns: 1fr 130px 28px; }
 .row.board button { padding: 3px 0; }

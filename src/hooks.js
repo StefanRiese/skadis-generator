@@ -16,7 +16,7 @@ const S = Math.SQRT1_2;
 // More settings) the shape, the body and the clip seats.
 export const HOOK_PARAMS = [
   { group: "Hooks", main: true, key: "same", label: "Sizes", type: "choice", options: SIZES, value: 1 },
-  { group: "Hooks", main: true, key: "count", label: "Number of hooks", value: 5, min: 1, max: 30, step: 1, when: isSame },
+  { group: "Hooks", main: true, key: "count", label: "Number", value: 5, min: 1, max: 30, step: 1, when: isSame },
   { group: "Hooks", main: true, key: "length", label: "Length", value: 30, min: 10, max: 150, step: 1, when: isSame,
     hint: "How far the hook sticks out in front of the rail" },
   { group: "Hooks", main: true, key: "tip", label: "Tip height", value: 5, min: 0, max: 60, step: 0.5, when: isSame,

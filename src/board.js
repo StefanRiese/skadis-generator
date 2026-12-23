@@ -1,6 +1,6 @@
 // Board designer: parts of the generator placed on a virtual SKÅDIS board.
 import * as THREE from "three";
-import { mountPage, createViewer, createDownloads, connectWorker, addToggle, toGeometry, esc } from "3d-generator";
+import { mountPage, createViewer, createDownloads, connectWorker, addAreas, addToggle, toGeometry, esc } from "3d-generator";
 import { zipSync, strToU8 } from "fflate";
 import { KINDS, designParams, designQuery, designName } from "./kinds.js";
 import { BOARD_SIZES, BOARD_H, MAX_BOARDS, MAX_ROWS, MAX_ITEMS, boardEdges, boardExtent, holes, holeAt, nearestHole, shapeOf, findPlace,
@@ -199,8 +199,8 @@ addToggle(page.toggles, "Show T-clips", true, (on) => { showClips = on; drawPart
 }
 
 // ------------------------------------------------------------ panel
-document.querySelector("#settings header").insertAdjacentHTML("afterend", `
-  <p class="link"><a href="./index.html" id="to-generator">← Make a part in the generator</a></p>
+addAreas(page.form, [{ label: "Single part", href: "./index.html" }, { label: "Board designer", href: "./board.html" }])(1);
+page.form.insertAdjacentHTML("beforebegin", `
   <div class="banner" id="banner" hidden>This is a shared layout. Your own board was set aside.
     <button type="button" id="own">Back to my board</button></div>`);
 page.form.id = "board-form";

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createGenerator, connectWorker, addToggle, replaceMeshes, esc } from "3d-generator";
+import { createGenerator, connectWorker, addAreas, addToggle, replaceMeshes, esc } from "3d-generator";
 import { boxSizes, seatPositions } from "./model.js";
 import { KINDS, designQuery, designName } from "./kinds.js";
 import { sendDesign, readEdit, saveEdit } from "./boardstore.js";
@@ -103,10 +103,10 @@ function addBoardButtons(form) {
     clearTimeout(timer);
     timer = setTimeout(() => (b.textContent = label), 1500);
   });
-  button("Board designer", () => { location.href = "./board.html"; });
 }
 
 function setup({ page, form, viewer }) {
+  addAreas(page.form, [{ label: "Single part", href: "./index.html" }, { label: "Board designer", href: "./board.html" }])(0);
   addBoardButtons(form);
   viewer.scene.add(modelGroup, clipGroup, boardGroup);
   viewer.onScheme((dark) => boardMat.color.set(dark ? 0x8c8c88 : 0xf4f3ef));
@@ -157,7 +157,7 @@ const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">$
 createGenerator({
   page: {
     title: "Skadis Generator",
-    sub: "Parametric box, tool holder, hook rail or plier rack for the IKEA SKÅDIS pegboard with a twist T-clip. All values in mm.",
+    sub: "Parts for the IKEA SKÅDIS pegboard, held by a twist T-clip. All values in mm.",
     repo: "skadis-generator",
     version,
     credits: `T-clip and seat: ${link("https://www.printables.com/model/256896-skadis-t-clip-system", "Skadis T-Clip System")}

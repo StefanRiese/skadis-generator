@@ -22,7 +22,7 @@ export const RIB_PARAMS = [
 ];
 
 // Same structure as the box (model.js): what is held, how it is laid out,
-// then (under More settings) the body and the clip seats.
+// then (folded) the arrangement, the body and the clip seats.
 export const HOLDER_PARAMS = [
   { group: "Objects", main: true, key: "same", label: "Sizes", type: "choice", options: SIZES, value: 1,
     hint: "Shaft Ø goes through the plate; head Ø is the thick end above it and sets the spacing" },
@@ -40,12 +40,12 @@ export const HOLDER_PARAMS = [
     ],
     newItem: { name: "Object", d: 5, D: 25, n: 1 },
     hint: "Placed from left to right, seen from the front" },
-  { group: "Layout", main: true, key: "layout", label: "Arrangement", type: "choice", options: LAYOUT, value: 0,
+  { group: "Arrangement", key: "layout", label: "Kind", type: "choice", options: LAYOUT, value: 0,
     hint: "Grid: fixed columns and rows. Compact: as narrow as possible on the wall within a maximum depth." },
-  { group: "Layout", main: true, key: "cols", label: "Columns", value: 4, min: 1, max: 20, step: 1, when: isGrid },
-  { group: "Layout", main: true, key: "rows", label: "Rows", value: 2, min: 1, max: 10, step: 1,
+  { group: "Arrangement", key: "cols", label: "Columns", value: 4, min: 1, max: 20, step: 1, when: isGrid },
+  { group: "Arrangement", key: "rows", label: "Rows", value: 2, min: 1, max: 10, step: 1,
     when: (P) => isGrid(P) && isSame(P) },
-  { group: "Layout", main: true, key: "max_depth", label: "Max depth", value: 75, min: 20, max: 300, step: 1,
+  { group: "Arrangement", key: "max_depth", label: "Max depth", value: 75, min: 20, max: 300, step: 1,
     when: (P) => !isGrid(P), hint: "How far the plate may stick out from the board" },
   { group: "Plate", key: "thickness", label: "Thickness", value: 4, min: 1.5, max: 40, step: 0.5 },
   { group: "Plate", key: "corner_radius", label: "Corner radius", value: 3, min: 0, max: 20, step: 0.5,

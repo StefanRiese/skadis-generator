@@ -57,13 +57,13 @@ from sliding out; ribs and the closed back are the same as on the tool holder.
 All of them hang on one or more T-clips on the 40 mm SKÅDIS pitch and stay clear of the clips.
 You choose which seat positions get printed.
 Start from a preset or from scratch. The preview can show a section of the SKÅDIS board
-behind the part. The main settings are shown first; everything else is under **More settings**. The page URL
+behind the part. The most important settings are always visible, the others are folded into groups below them. The page URL
 holds what you changed, so you can share a design as a link. Your browser also remembers
 the last design of each kind, so reopening the page continues where you left off.
 
 ## Board designer
 
-The [board designer](https://stefanriese.github.io/skadis-generator/board.html) plans a whole board: add parts from the
+The [board designer](https://stefanriese.github.io/skadis-generator/board.html), the second tab of the page, plans a whole board: add parts from the
 presets, or press **Add to board** in the generator, and drag them along the holes. New parts go to the first free place.
 Parts that overlap, miss a hole with a T-clip or reach past the edge turn red, and the list says why.
 
